@@ -1,4 +1,5 @@
 ---
+import { BIRTH_DATE } from '../config';
 import { todayInSeoul } from '../lib/age';
 
 // 새 기록 작성 모달 (Phase 1: UI만. 저장은 Phase 4에서 연결)
@@ -9,6 +10,7 @@ const label = 'block text-[13px] font-medium text-stone';
 
 <dialog
   id="write-dialog"
+  data-birth-date={BIRTH_DATE}
   class="m-auto w-[min(100%-2rem,32rem)] rounded-lg border border-line bg-surface p-0 text-ink backdrop:bg-black/40"
 >
   <form method="dialog" class="space-y-5 p-5">
@@ -67,29 +69,29 @@ const label = 'block text-[13px] font-medium text-stone';
 </dialog>
 
 <script>
-  import { BIRTH_DATE } from '../config';
   import { ageOn, formatAge } from '../lib/age';
 
-  const dialog = document.querySelector<HTMLDialogElement>('#write-dialog')!;
-  const dateInput = dialog.querySelector<HTMLInputElement>('input[name="recordedDate"]')!;
-  const preview = dialog.querySelector<HTMLElement>('[data-age-preview]')!;
+  const dialog = document.querySelector<HTMLDialogElement>('#write-dialog');
+  const dateInput = dialog?.querySelector<HTMLInputElement>('input[name="recordedDate"]');
+  const preview = dialog?.querySelector<HTMLElement>('[data-age-preview]');
+  const birthDate = dialog?.dataset.birthDate;
 
-  const updatePreview = () => {
-    try {
-      preview.textContent = formatAge(ageOn(BIRTH_DATE, dateInput.value));
-    } catch {
-      // 입력 중인 날짜가 아직 불완전할 수 있다. 미리보기만 비우면 되고 저장 데이터에는 영향 없음.
-      preview.textContent = '';
-    }
-  };
-  dateInput.addEventListener('input', updatePreview);
-  updatePreview();
-
-  document.querySelectorAll('[data-open-write]').forEach((btn) =>
-    btn.addEventListener('click', () => dialog.showModal()),
-  );
-  dialog.addEventListener('close', () => {
-    if (dialog.returnValue === 'save') dialog.querySelector('form')!.reset();
+  if (dialog && dateInput && preview && birthDate) {
+    const updatePreview = () => {
+      try {
+        preview.textContent = formatAge(ageOn(birthDate, dateInput.value));
+      } catch {
+        // 입력 중인 날짜가 아직 불완전할 수 있다. 미리보기만 비우면 되고 저장 데이터에는 영향 없음.
+        preview.textContent = '';
+      }
+    };
+    dateInput.addEventListener('input', updatePreview);
     updatePreview();
-  });
+
+    document.querySelector('[data-open-write]')?.addEventListener('click', () => dialog.showModal());
+    dialog.addEventListener('close', () => {
+      if (dialog.returnValue === 'save') dialog.querySelector('form')?.reset();
+      updatePreview();
+    });
+  }
 </script>

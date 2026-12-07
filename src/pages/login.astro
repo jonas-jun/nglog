@@ -1,0 +1,70 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../layouts/Layout.astro';
+import { authenticate, createSession, getAuthSecrets, SESSION_MAX_AGE } from '../lib/auth';
+import { readPasscode } from '../lib/login';
+import { sessionCookie } from '../lib/session-cookie';
+
+export const prerender = false;
+
+let error = '';
+if (Astro.request.method === 'POST') {
+  const secrets = getAuthSecrets(env);
+  if (Astro.request.headers.get('Origin') !== Astro.url.origin) {
+    Astro.response.status = 403;
+    error = '접속 페이지를 다시 열고 시도해 주세요.';
+  } else if (!secrets) {
+    console.error('로그인 시크릿 구성이 잘못되었습니다.');
+    Astro.response.status = 503;
+    error = '지금은 로그인할 수 없어요. 잠시 후 다시 시도해 주세요.';
+  } else {
+    const ip = Astro.request.headers.get('CF-Connecting-IP') ?? 'local';
+    const { success } = await env.LOGIN_RATE_LIMIT.limit({ key: ip });
+    if (!success) {
+      Astro.response.status = 429;
+      Astro.response.headers.set('Retry-After', '60');
+      error = '로그인 시도가 너무 많아요. 1분 뒤 다시 시도해 주세요.';
+    } else {
+      const passcode = await readPasscode(Astro.request);
+      const role = passcode === null ? null : authenticate(passcode, secrets);
+      if (role) {
+        const { name, options } = sessionCookie(Astro.url);
+        Astro.cookies.set(name, createSession(role, secrets), { ...options, maxAge: SESSION_MAX_AGE });
+        return Astro.redirect('/', 303);
+      }
+      Astro.response.status = 401;
+      error = '패스코드가 맞지 않아요. 다시 확인해 주세요.';
+    }
+  }
+} else if (Astro.locals.role) {
+  return Astro.redirect('/', 303);
+}
+---
+
+<Layout title="가족 일기장">
+  <main class="grid min-h-dvh place-items-center px-5 py-12">
+    <div class="w-full max-w-sm">
+      <h1 class="text-center font-serif text-3xl font-bold">가족 일기장</h1>
+      <form method="post" action="/login" class="mt-9">
+        <label for="passcode" class="text-sm font-medium">패스코드</label>
+        <input
+          id="passcode"
+          name="passcode"
+          type="password"
+          autocomplete="current-password"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          maxlength="64"
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? 'login-error' : undefined}
+          class="mt-2 block min-h-12 w-full rounded-md border border-stone bg-surface px-3 text-base focus:outline-2 focus:outline-solid focus:outline-ink"
+        />
+        {error && <p id="login-error" role="alert" class="mt-3 text-sm text-ink">{error}</p>}
+        <button type="submit" class="mt-4 min-h-12 w-full rounded-md bg-sand px-4 text-sm font-semibold hover:bg-blush focus:outline-2 focus:outline-solid focus:outline-ink">
+          일기장 열기
+        </button>
+      </form>
+    </div>
+  </main>
+</Layout>
