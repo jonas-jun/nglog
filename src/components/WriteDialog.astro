@@ -2,7 +2,7 @@
 import { BIRTH_DATE } from '../config';
 import { todayInSeoul } from '../lib/age';
 
-// 새 기록 작성 모달 (Phase 1: UI만. 저장은 Phase 4에서 연결)
+// Phase 4에서 작성 폼과 업로드한 미디어를 기록에 연결한다.
 const today = todayInSeoul();
 const field = 'mt-1.5 w-full rounded-md border border-line bg-paper px-3 py-2.5 text-[15px] focus:border-apricot focus:outline-none';
 const label = 'block text-[13px] font-medium text-stone';
@@ -19,10 +19,7 @@ const label = 'block text-[13px] font-medium text-stone';
       <button value="cancel" formnovalidate class="px-2 text-xl leading-none text-stone" aria-label="닫기">×</button>
     </div>
 
-    <label class={label}>
-      사진 · 영상
-      <input type="file" name="media" accept="image/*,video/*" multiple class={`${field} file:mr-3 file:rounded file:border-0 file:bg-sand file:px-3 file:py-1 file:text-ink`} />
-    </label>
+    <a href="/upload" class="inline-flex min-h-11 items-center text-sm text-ink underline underline-offset-4">사진 · 영상 올리기</a>
 
     <label class={label}>
       날짜

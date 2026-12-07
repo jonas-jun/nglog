@@ -34,6 +34,7 @@ const isAdmin = Astro.locals.role === 'admin';
         <button type="submit" class="min-h-11 rounded-full px-4 text-sm hover:bg-sand focus:outline-2 focus:outline-solid focus:outline-ink">로그아웃</button>
       </form>
     </div>
+    {isAdmin && <a href="/upload" class="mt-1 inline-flex min-h-11 items-center text-sm text-ink underline underline-offset-4">사진 · 영상 올리기</a>}
   </header>
 
   <div class="mx-auto max-w-xl">

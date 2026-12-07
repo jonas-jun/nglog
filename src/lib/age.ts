@@ -38,6 +38,16 @@ function lastDayOfMonth(y: number, m: number): number {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 
+export function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    parse(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 날짜를 시간대와 무관한 일련번호(일)로 바꾼다. */
 function dayNumber({ y, m, d }: YMD): number {
   return Date.UTC(y, m - 1, d) / 86_400_000;

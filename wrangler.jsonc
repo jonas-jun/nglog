@@ -21,7 +21,13 @@
 	}],
 	"r2_buckets": [{
 		"binding": "MEDIA",
-		"bucket_name": "nglog-media"
+		"bucket_name": "nglog-media",
+		"local_dev": {
+			"experimental_s3_credentials": {
+				"accessKeyId": "nglog-local",
+				"secretAccessKey": "nglog-local-development-only"
+			}
+		}
 	}],
 	"ratelimits": [{
 		"name": "LOGIN_RATE_LIMIT",
