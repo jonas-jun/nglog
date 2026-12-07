@@ -78,6 +78,7 @@ const label = 'block text-[13px] font-medium text-stone';
     try {
       preview.textContent = formatAge(ageOn(BIRTH_DATE, dateInput.value));
     } catch {
+      // 입력 중인 날짜가 아직 불완전할 수 있다. 미리보기만 비우면 되고 저장 데이터에는 영향 없음.
       preview.textContent = '';
     }
   };
