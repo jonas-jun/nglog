@@ -6,6 +6,9 @@
 	"main": "./src/worker.ts",
 	"workers_dev": true,
 	"preview_urls": false,
+	"vars": {
+		"BIRTH_DATE": "2026-04-27"
+	},
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS"
