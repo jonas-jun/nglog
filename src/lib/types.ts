@@ -5,8 +5,6 @@ export interface Media {
   kind: 'photo' | 'video';
   width: number;
   height: number;
-  /** 목업 전용: 사진 대신 칠할 색조 (0-360). 실제 데이터에는 없음. */
-  mockHue?: number;
 }
 
 export interface Entry {
@@ -45,6 +43,7 @@ export interface MediaRow {
   duration_sec: number | null;
   taken_at: string | null;
   created_at: string;
+  deleted_at: string | null;
 }
 
 export interface TimeCapsuleRow {

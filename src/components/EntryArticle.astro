@@ -1,14 +1,16 @@
 ---
 import { BIRTH_DATE } from '../config';
 import { ageOn, formatAge } from '../lib/age';
+import { renderEntryMarkdown } from '../lib/entry-markdown';
 import { formatKoreanDate } from '../lib/timeline';
 import type { Entry } from '../lib/types';
 import MediaGallery from './MediaGallery.astro';
 
 interface Props {
   entry: Entry;
+  canEdit?: boolean;
 }
-const { entry } = Astro.props;
+const { entry, canEdit = false } = Astro.props;
 const age = formatAge(ageOn(BIRTH_DATE, entry.recordedDate));
 ---
 
@@ -23,7 +25,7 @@ const age = formatAge(ageOn(BIRTH_DATE, entry.recordedDate));
     <span aria-hidden="true">·</span>
     <span class="tabular-nums">{age}</span>
     {entry.milestoneLabel && (
-      <span class="rounded-full bg-blush px-2.5 py-0.5 text-xs font-medium text-apricot">
+      <span class="rounded-full bg-blush px-2.5 py-0.5 text-xs font-medium text-ink">
         ✨ {entry.milestoneLabel}
       </span>
     )}
@@ -36,6 +38,22 @@ const age = formatAge(ageOn(BIRTH_DATE, entry.recordedDate));
   )}
 
   <h3 class="mt-4 font-serif text-xl leading-snug font-bold">{entry.title}</h3>
-  <p class="mt-2 font-serif text-[17px] leading-8 whitespace-pre-line">{entry.content}</p>
-  <p class="mt-3 text-right text-[13px] text-stone">— {entry.author}</p>
+  {entry.content && <div class="entry-content mt-2 font-serif text-[17px] leading-8" set:html={renderEntryMarkdown(entry.content)} />}
+  <div class="mt-3 flex items-center justify-end gap-4 text-[13px] text-stone">
+    <p>— {entry.author}</p>
+    {canEdit && <a class="inline-flex min-h-11 items-center px-2 text-ink underline underline-offset-4" href={`/entries/${entry.id}`}>수정</a>}
+  </div>
 </article>
+
+<style>
+  .entry-content :global(> * + *) { margin-block-start: 0.75em; }
+  .entry-content :global(a) { text-decoration: underline; }
+  .entry-content :global(ul), .entry-content :global(ol) { padding-inline-start: 1.5em; }
+  .entry-content :global(ul) { list-style: disc; }
+  .entry-content :global(ol) { list-style: decimal; }
+  .entry-content :global(h1), .entry-content :global(h2), .entry-content :global(h3),
+  .entry-content :global(h4), .entry-content :global(h5), .entry-content :global(h6) { font-weight: 700; }
+  .entry-content :global(pre) { overflow-x: auto; }
+  .entry-content :global(table) { display: block; max-width: 100%; overflow-x: auto; }
+  .entry-content :global(blockquote) { padding-inline-start: 1em; border-inline-start: 2px solid var(--line); }
+</style>

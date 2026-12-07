@@ -1,25 +1,28 @@
 ---
 import type { Media } from '../lib/types';
+import { previewDimensions } from '../lib/media-upload';
 
-// 실제 기록을 읽는 Phase 4까지 타임라인에는 목업 색 블록을 표시한다.
-// fit="natural": 원래 비율 그대로, fit="cover": 주어진 칸을 채움.
 interface Props {
   media: Media;
-  fit?: 'natural' | 'cover';
-  class?: string;
+  fit?: 'natural' | 'contain';
+  posterOnly?: boolean;
+  sizes?: string;
 }
-const { media, fit = 'natural', class: className = '' } = Astro.props;
-const hue = media.mockHue ?? 30;
-const ratio = fit === 'natural' ? `aspect-ratio: ${media.width} / ${media.height};` : '';
+const { media, fit = 'natural', posterOnly = false, sizes = '(max-width: 36rem) 100vw, 33.5rem' } = Astro.props;
+const url = `/media/${media.id}`;
+const large = previewDimensions(media.width, media.height, 1600);
+const small = previewDimensions(media.width, media.height, 800);
+const srcset = small.width < large.width ? `${url}/800 ${small.width}w, ${url}/1600 ${large.width}w` : undefined;
+const fitClass = fit === 'contain' ? 'h-full w-full object-contain' : 'h-auto w-full';
 ---
 
-<div
-  class:list={['relative overflow-hidden bg-sand dark:opacity-80', fit === 'cover' && 'h-full w-full', className]}
-  style={`${ratio} background-image: linear-gradient(140deg, hsl(${hue} 45% 84%), hsl(${hue + 18} 38% 72%));`}
-  role="img"
-  aria-label="사진 자리"
->
-  {media.kind === 'video' && (
-    <span class="absolute right-2 bottom-2 rounded-full bg-black/40 px-2 py-0.5 text-xs text-white">▶</span>
-  )}
-</div>
+{media.kind === 'video' && !posterOnly ? (
+  <video class:list={['block bg-sand', fitClass]} width={media.width} height={media.height}
+    src={`${url}/original`} poster={`${url}/poster`} preload="none" loading="lazy"
+    controls playsinline aria-label="기록 영상"></video>
+) : (
+  <img class:list={['block bg-sand', fitClass]} width={large.width} height={large.height}
+    src={`${url}/${media.kind === 'video' ? 'poster' : '1600'}`}
+    srcset={media.kind === 'photo' ? srcset : undefined} sizes={sizes}
+    loading="lazy" decoding="async" alt={posterOnly ? '' : '기록 사진'} />
+)}

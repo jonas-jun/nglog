@@ -91,6 +91,7 @@
 ### F-04. 성장 타임라인 피드
 * **피드:** 월령 챕터로 나뉜 피드. 최신순 기본, 과거순 토글 제공.
 * **기록 구성:** `날짜 + 당시 월령 + 마일스톤 배지 + 작성자 + 사진/영상(여러 장) + 제목 + 본문`.
+* **작성·수정:** 관리자 화면에서 파일을 한 번에 하나씩 올려 기록당 최대 20개를 첨부하고, 순서를 바꾸거나 뺀 뒤 기록과 함께 저장한다. 본문은 Markdown으로 표시하고, 사진·영상은 첨부 파일로 넣는다.
 * **여러 장 레이아웃:** 1장은 전체 폭, 2~4장은 그리드, 그 이상은 가로 스와이프.
 * **지연 로딩:** 화면 밖 사진·영상은 lazy loading, `srcset`으로 화면 크기에 맞는 사본을 사용한다.
 
@@ -110,7 +111,7 @@
   ├── entries/       ← 날짜별 Markdown (사람이 바로 읽는 용도)
   └── media/         ← 원본 사진·영상 (EXIF 포함)
   ```
-* **복원용 JSON v1:** 최상위 객체는 `format_version: 1`, `entries`, `media`, `time_capsules`, `settings`를 담는다. 각 배열의 행은 6장의 SQL 열 이름을 사용하고 NULL 필드와 소프트 삭제된 행도 보존한다. `media.entry_id`는 기록과 연결되고, 각 원본은 ZIP 안의 `media/` 아래에 `original_key` 경로 그대로 저장한다. 패스코드 해시와 서명 키는 Workers 시크릿에 저장한다.
+* **복원용 JSON v1:** 최상위 객체는 `format_version: 1`, `entries`, `media`, `time_capsules`, `settings`를 담는다. 각 배열의 행은 6장의 SQL 열 이름을 사용하고 NULL 필드와 소프트 삭제된 행도 보존한다. 기록에서 뺀 첨부도 `media.deleted_at`과 원본을 보존한다. 복원할 데이터에 `media.deleted_at`이 없으면 NULL로 본다. `media.entry_id`는 기록과 연결되고, 각 원본은 ZIP 안의 `media/` 아래에 `original_key` 경로 그대로 저장한다. 패스코드 해시와 서명 키는 Workers 시크릿에 저장한다.
 * **생성 위치:** ZIP은 서버가 아니라 **브라우저에서** 스트리밍으로 만든다(예: `client-zip`). 수 GB 단위의 원본도 Worker 메모리·CPU 한도와 무관하게 받을 수 있다. 용량이 크므로 PC(Chrome/Edge) 사용을 권장한다.
 * **원칙:** 백업 파일만으로 사이트 없이 모든 기록을 읽을 수 있어야 하며, 이 파일로 사이트를 다시 복원할 수 있어야 한다.
 
@@ -231,6 +232,7 @@ npx wrangler deploy --secrets-file ~/.config/nglog/r2.env
 * `duration_sec` (REAL, NULL 허용): 영상 길이
 * `taken_at` (TEXT, NULL 허용): EXIF 촬영 시각 (서울 현지 시각으로 간주)
 * `created_at` (TEXT)
+* `deleted_at` (TEXT, NULL 허용): 기록에서 뺀 첨부의 소프트 삭제 시각. 기록을 휴지통에 보내거나 복구할 때는 첨부의 삭제 상태를 그대로 둔다.
 
 ### 6.3 `time_capsules` (타임캡슐 편지)
 * `id` (TEXT, UUID, PK)
@@ -266,7 +268,7 @@ npx wrangler deploy --secrets-file ~/.config/nglog/r2.env
   * ✅ 운영 Worker에 R2 S3 키를 등록하고 합성 HEIC·MP4로 직접 업로드, 원본 보존, 미리보기 및 접근 제어 확인.
   * iPhone Safari, Android Chrome, 카카오톡 인앱 브라우저에서 업로드 확인.
 * **Phase 4: 기록 CRUD**
-  * `entries`·`media` 조회/작성/수정/삭제, 여러 장 레이아웃, 소프트 삭제와 휴지통.
+  * ✅ `entries`·`media` 조회/작성/수정/삭제, 여러 장 레이아웃, 소프트 삭제와 휴지통.
 * **Phase 5: 백업 다운로드**
   * 브라우저 스트리밍 ZIP(JSON + Markdown + 원본 미디어), 백업 파일로 복원하는 방법 문서화.
   * **이 단계까지 끝난 뒤 실제 사용을 시작한다.**

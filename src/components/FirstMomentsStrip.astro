@@ -24,14 +24,14 @@ const moments = Astro.props.entries
           <a
             href={`#entry-${e.id}`}
             class:list={[
-              'block w-36 bg-surface p-2 pb-3 shadow-[0_1px_3px_rgb(0_0_0/0.08)] transition-transform hover:rotate-0',
+              'block w-36 bg-surface p-2 pb-3 shadow-sm transition-transform hover:rotate-0',
               i % 2 === 0 ? '-rotate-1' : 'rotate-1',
             ]}
           >
             <div class="aspect-square">
-              {e.media[0] ? <MediaBox media={e.media[0]} fit="cover" /> : <div class="h-full bg-sand" />}
+              {e.media[0] ? <MediaBox media={e.media[0]} fit="contain" posterOnly sizes="128px" /> : <div class="h-full bg-sand" />}
             </div>
-            <p class="mt-2.5 text-[11px] font-medium text-apricot">{e.milestoneLabel}</p>
+            <p class="mt-2.5 text-[11px] font-medium text-ink">{e.milestoneLabel}</p>
             <p class="mt-0.5 truncate font-serif text-sm">{e.title}</p>
             <p class="mt-1 text-[11px] text-stone tabular-nums">{formatAge(ageOn(BIRTH_DATE, e.recordedDate))}</p>
           </a>
