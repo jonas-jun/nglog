@@ -17,7 +17,7 @@ const withPositions = (media: Media[]) => media.map((m, i) => ({ ...m, position:
 export const mockEntries: Entry[] = [
   {
     id: 'e1',
-    recordedDate: '2026-05-10',
+    recordedDate: '2026-04-27',
     title: '안녕, 나경아',
     content: '오후 2시 17분, 3.2kg. 작은 손으로 엄마 손가락을 꼭 쥐었다.\n세상에 온 걸 환영해.',
     milestoneLabel: '첫 만남',
