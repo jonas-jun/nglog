@@ -1,0 +1,25 @@
+---
+import type { Media } from '../lib/types';
+
+// 사진 한 장. Phase 3 전까지는 목업 색 블록을 보여준다.
+// fit="natural": 원래 비율 그대로, fit="cover": 주어진 칸을 채움.
+interface Props {
+  media: Media;
+  fit?: 'natural' | 'cover';
+  class?: string;
+}
+const { media, fit = 'natural', class: className = '' } = Astro.props;
+const hue = media.mockHue ?? 30;
+const ratio = fit === 'natural' ? `aspect-ratio: ${media.width} / ${media.height};` : '';
+---
+
+<div
+  class:list={['relative overflow-hidden bg-sand dark:opacity-80', fit === 'cover' && 'h-full w-full', className]}
+  style={`${ratio} background-image: linear-gradient(140deg, hsl(${hue} 45% 84%), hsl(${hue + 18} 38% 72%));`}
+  role="img"
+  aria-label="사진 자리"
+>
+  {media.kind === 'video' && (
+    <span class="absolute right-2 bottom-2 rounded-full bg-black/40 px-2 py-0.5 text-xs text-white">▶</span>
+  )}
+</div>

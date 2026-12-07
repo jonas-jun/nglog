@@ -1,0 +1,33 @@
+---
+import type { Media } from '../lib/types';
+import MediaBox from './MediaBox.astro';
+
+// 1장: 화면 폭 가득, 원래 비율 / 2~4장: 그리드 / 5장 이상: 가로 스와이프 (plan.md F-04)
+interface Props {
+  media: Media[];
+}
+const { media } = Astro.props;
+const count = media.length;
+---
+
+{count === 1 && <MediaBox media={media[0]} />}
+
+{count >= 2 && count <= 4 && (
+  <div class="grid grid-cols-2 gap-1">
+    {media.map((m, i) => (
+      <div class:list={['aspect-square', count === 3 && i === 0 && 'col-span-2 aspect-[2/1]']}>
+        <MediaBox media={m} fit="cover" />
+      </div>
+    ))}
+  </div>
+)}
+
+{count >= 5 && (
+  <div class="no-scrollbar flex snap-x snap-mandatory gap-1 overflow-x-auto">
+    {media.map((m) => (
+      <div class="h-72 shrink-0 snap-start sm:h-80" style={`aspect-ratio: ${m.width} / ${m.height};`}>
+        <MediaBox media={m} fit="cover" />
+      </div>
+    ))}
+  </div>
+)}

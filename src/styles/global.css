@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+@import "@fontsource/gowun-batang/400.css";
+@import "@fontsource/gowun-batang/700.css";
+
+/* 디자인 토큰 (plan.md 3.2). 색은 이 변수들로만 쓴다. */
+:root {
+  color-scheme: light;
+  --paper: #faf8f5;
+  --surface: #ffffff;
+  --line: #eae4dc;
+  --ink: #2c2a29;
+  --stone: #7a746e;
+  --apricot: #d47a5a;
+  --sand: #efe9e0;
+  --blush: #fdf0eb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #1f1c1a;
+    --surface: #2a2623;
+    --line: #3a3430;
+    --ink: #e8e2da;
+    --stone: #a39b93;
+    --apricot: #e08e70;
+    --sand: #332d29;
+    --blush: #3d2a22;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-stone: var(--stone);
+  --color-apricot: var(--apricot);
+  --color-sand: var(--sand);
+  --color-blush: var(--blush);
+
+  --font-serif: "Gowun Batang", "Noto Serif KR", serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply font-sans antialiased;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  :focus-visible {
+    outline: 2px solid var(--apricot);
+    outline-offset: 2px;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

@@ -1,0 +1,42 @@
+---
+import { BIRTH_DATE } from '../config';
+import { ageOn, formatAge } from '../lib/age';
+import type { Entry } from '../lib/types';
+import MediaBox from './MediaBox.astro';
+
+// '첫 순간' 폴라로이드 스트립 (plan.md F-03). 오래된 순서로 나열한다.
+interface Props {
+  entries: Entry[];
+}
+const moments = Astro.props.entries
+  .filter((e) => e.milestoneLabel)
+  .sort((a, b) => a.recordedDate.localeCompare(b.recordedDate));
+---
+
+{moments.length > 0 && (
+  <section aria-labelledby="moments-title" class="mt-10">
+    <h2 id="moments-title" class="px-5 text-[13px] font-medium tracking-wide text-stone">
+      ✨ 첫 순간들 <span class="tabular-nums">{moments.length}</span>
+    </h2>
+    <ol class="no-scrollbar mt-3 flex snap-x gap-4 overflow-x-auto px-5 pt-2 pb-5">
+      {moments.map((e, i) => (
+        <li class="shrink-0 snap-start">
+          <a
+            href={`#entry-${e.id}`}
+            class:list={[
+              'block w-36 bg-surface p-2 pb-3 shadow-[0_1px_3px_rgb(0_0_0/0.08)] transition-transform hover:rotate-0',
+              i % 2 === 0 ? '-rotate-1' : 'rotate-1',
+            ]}
+          >
+            <div class="aspect-square">
+              {e.media[0] ? <MediaBox media={e.media[0]} fit="cover" /> : <div class="h-full bg-sand" />}
+            </div>
+            <p class="mt-2.5 text-[11px] font-medium text-apricot">{e.milestoneLabel}</p>
+            <p class="mt-0.5 truncate font-serif text-sm">{e.title}</p>
+            <p class="mt-1 text-[11px] text-stone tabular-nums">{formatAge(ageOn(BIRTH_DATE, e.recordedDate))}</p>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+)}

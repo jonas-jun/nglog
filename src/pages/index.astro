@@ -1,0 +1,108 @@
+---
+import EntryArticle from '../components/EntryArticle.astro';
+import FirstMomentsStrip from '../components/FirstMomentsStrip.astro';
+import WriteDialog from '../components/WriteDialog.astro';
+import { BIRTH_DATE, SITE_SUBTITLE, SITE_TITLE } from '../config';
+import Layout from '../layouts/Layout.astro';
+import { ageOn, formatAge, todayInSeoul } from '../lib/age';
+import { mockEntries } from '../lib/mock';
+import { chapterTitle, groupByMonth } from '../lib/timeline';
+
+// 오늘 월령이 매일 바뀌므로 요청마다 렌더링한다.
+export const prerender = false;
+
+const todayAge = formatAge(ageOn(BIRTH_DATE, todayInSeoul()));
+const chapters = groupByMonth(mockEntries, BIRTH_DATE);
+---
+
+<Layout>
+  <header class="mx-auto max-w-xl px-5 pt-14 text-center">
+    <p class="text-xs tracking-[0.2em] text-stone uppercase">{SITE_SUBTITLE}</p>
+    <h1 class="mt-3 font-serif text-[28px] font-bold">{SITE_TITLE}</h1>
+    <p class="mt-3 text-sm text-stone">오늘 <span class="text-apricot tabular-nums">{todayAge}</span></p>
+    <button
+      data-open-write
+      class="mt-6 rounded-full border border-line bg-surface px-5 py-2 text-sm hover:border-apricot hover:text-apricot"
+    >
+      + 기록하기
+    </button>
+  </header>
+
+  <div class="mx-auto max-w-xl">
+    <FirstMomentsStrip entries={mockEntries} />
+  </div>
+
+  <!-- 필터 + 챕터 점프 (스크롤해도 위에 고정) -->
+  <nav class="sticky top-0 z-10 border-y border-line bg-paper/90 backdrop-blur" aria-label="타임라인 탐색">
+    <div class="mx-auto flex max-w-xl items-center gap-3 px-5 py-2.5">
+      <div class="flex shrink-0 rounded-full bg-sand p-0.5 text-[13px]" role="group" aria-label="필터">
+        <button data-filter="all" aria-pressed="true" class="rounded-full px-3 py-1 aria-pressed:bg-surface aria-pressed:shadow-sm">전체</button>
+        <button data-filter="milestone" aria-pressed="false" class="rounded-full px-3 py-1 aria-pressed:bg-surface aria-pressed:text-apricot aria-pressed:shadow-sm">✨ 첫 순간</button>
+      </div>
+      <ol class="no-scrollbar flex gap-1 overflow-x-auto text-[13px] text-stone">
+        {chapters.map((c) => (
+          <li data-chapter-link={c.month}>
+            <a href={`#chapter-${c.month}`} class="block rounded-full px-2.5 py-1 whitespace-nowrap hover:text-ink">
+              {chapterTitle(c.month)}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <button data-sort aria-label="정렬 순서 바꾸기" class="ml-auto shrink-0 text-[13px] text-stone hover:text-ink">최신순</button>
+    </div>
+  </nav>
+
+  <main data-timeline class="mx-auto flex max-w-xl flex-col px-5 pb-24">
+    {chapters.map((c) => (
+      <section id={`chapter-${c.month}`} data-chapter class="scroll-mt-14 pt-12">
+        <h2 class="flex items-baseline gap-3">
+          <span class="font-serif text-3xl font-bold">{chapterTitle(c.month)}</span>
+          <span class="h-px flex-1 translate-y-[-0.4rem] bg-line"></span>
+        </h2>
+        <div data-chapter-entries class="mt-8 flex flex-col gap-16">
+          {c.entries.map((e) => <EntryArticle entry={e} />)}
+        </div>
+      </section>
+    ))}
+  </main>
+
+  <WriteDialog />
+</Layout>
+
+<script>
+  const timeline = document.querySelector<HTMLElement>('[data-timeline]')!;
+  const chapters = [...timeline.querySelectorAll<HTMLElement>('[data-chapter]')];
+
+  // 필터: 전체 / 첫 순간
+  const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  filterButtons.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const onlyMilestones = btn.dataset.filter === 'milestone';
+      filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      for (const chapter of chapters) {
+        const entries = chapter.querySelectorAll<HTMLElement>('[data-entry]');
+        let visible = 0;
+        entries.forEach((entry) => {
+          const show = !onlyMilestones || entry.dataset.milestone === 'true';
+          entry.hidden = !show;
+          if (show) visible++;
+        });
+        chapter.hidden = visible === 0;
+        const month = chapter.id.replace('chapter-', '');
+        const link = document.querySelector<HTMLElement>(`[data-chapter-link="${month}"]`);
+        if (link) link.hidden = visible === 0;
+      }
+    }),
+  );
+
+  // 정렬: 최신순 ↔ 과거순 (챕터와 챕터 안 기록을 모두 뒤집는다)
+  const sortButton = document.querySelector<HTMLButtonElement>('[data-sort]')!;
+  const chapterNav = document.querySelector('[data-chapter-link]')?.parentElement;
+  const reverseChildren = (el: Element | null | undefined) => el && el.append(...[...el.children].reverse());
+  sortButton.addEventListener('click', () => {
+    reverseChildren(timeline);
+    timeline.querySelectorAll('[data-chapter-entries]').forEach(reverseChildren);
+    reverseChildren(chapterNav);
+    sortButton.textContent = sortButton.textContent === '최신순' ? '과거순' : '최신순';
+  });
+</script>
