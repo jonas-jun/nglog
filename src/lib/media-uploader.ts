@@ -1,4 +1,5 @@
 import { prepareMedia, type PreparedMedia } from './prepare-media';
+import { mediaExtension, mediaKind } from './media-upload';
 import { sendMedia, type UploadResult } from './send-media';
 
 interface Options {
@@ -14,6 +15,7 @@ export function initMediaUploader(root: HTMLElement, { date, suggestDate, setPen
   const cancel = root.querySelector<HTMLButtonElement>('[data-cancel-upload]')!;
   const progress = root.querySelector<HTMLProgressElement>('progress')!;
   const status = root.querySelector<HTMLElement>('[data-upload-status]')!;
+  const spinner = root.querySelector<HTMLElement>('[data-upload-spinner]')!;
   const notice = root.querySelector<HTMLElement>('[data-upload-error]')!;
   let media: PreparedMedia | undefined;
   let uploadId: string | undefined;
@@ -51,7 +53,11 @@ export function initMediaUploader(root: HTMLElement, { date, suggestDate, setPen
 
     picker.disabled = cancel.disabled = true;
     cancel.hidden = false;
-    status.textContent = '화면용 사본을 만들고 있어요.';
+    const extension = mediaExtension(file.name);
+    spinner.hidden = false;
+    status.textContent = extension && mediaKind(extension) === 'video'
+      ? '영상의 대표 사진을 만들고 있어요.'
+      : '화면용 사본을 만들고 있어요.';
     try {
       media = await prepareMedia(file);
       if (media.takenAt) suggestDate(media.takenAt.slice(0, 10));
@@ -62,6 +68,7 @@ export function initMediaUploader(root: HTMLElement, { date, suggestDate, setPen
       cancel.hidden = true;
       setPending?.(false);
     } finally {
+      spinner.hidden = true;
       picker.disabled = cancel.disabled = false;
       upload.disabled = !media;
     }

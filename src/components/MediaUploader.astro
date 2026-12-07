@@ -20,7 +20,11 @@ const { standalone = false } = Astro.props;
       class="min-h-11 shrink-0 rounded-md px-2 text-sm underline underline-offset-4 disabled:opacity-60">선택 취소</button>
   </div>
   <progress hidden class="h-2 w-full appearance-none overflow-hidden rounded-full bg-line [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-apricot [&::-moz-progress-bar]:bg-apricot" max="100" value="0" aria-label="업로드 진행률"></progress>
-  <p data-upload-status role="status" class="text-sm text-stone"></p>
+  <p role="status" class="flex min-h-5 items-center gap-2 text-sm text-stone">
+    <span data-upload-spinner hidden aria-hidden="true"
+      class="size-4 shrink-0 rounded-full border-2 border-line border-t-stone motion-safe:animate-spin"></span>
+    <span data-upload-status></span>
+  </p>
   <p data-upload-error role="alert" class="text-sm font-medium text-ink" hidden></p>
 </div>
 <noscript><p class="text-sm text-stone">사진과 영상을 올리려면 JavaScript가 필요해요.</p></noscript>

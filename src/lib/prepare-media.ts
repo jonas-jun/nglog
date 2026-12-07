@@ -2,6 +2,7 @@ import {
   MAX_MEDIA_BYTES, MAX_WEBP_BYTES, mediaExtension, mediaKind, mediaType, parseTakenAt, previewDimensions,
   type MediaExtension,
 } from './media-upload';
+import { loadVideoFrame } from './video-frame';
 
 export interface PreparedMedia {
   extension: MediaExtension;
@@ -20,8 +21,8 @@ async function webp(source: CanvasImageSource, width: number, height: number, lo
   canvas.height = dimensions.height;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('사진을 처리할 수 있는 브라우저에서 열어 주세요.');
-  context.drawImage(source, 0, 0, canvas.width, canvas.height);
   try {
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
     let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.88));
     if (blob?.type !== 'image/webp') {
       // 일부 브라우저는 WebP를 표시할 수 있어도 Canvas에서 PNG를 반환한다.
@@ -85,41 +86,20 @@ async function preparePhoto(file: File, extension: MediaExtension): Promise<Prep
   }
 }
 
-function videoEvent(video: HTMLVideoElement, event: 'loadedmetadata' | 'seeked') {
-  return new Promise<void>((resolve, reject) => {
-    const listeners = new AbortController();
-    const fail = () => {
-      listeners.abort();
-      clearTimeout(timer);
-      reject(new Error('이 브라우저에서 영상의 대표 사진을 만들 수 없어요. Safari 또는 호환되는 MP4 파일로 다시 시도해 주세요.'));
-    };
-    const timer = window.setTimeout(fail, 20_000);
-    video.addEventListener('error', fail, { signal: listeners.signal });
-    video.addEventListener(event, () => {
-      clearTimeout(timer);
-      listeners.abort();
-      resolve();
-    }, { signal: listeners.signal });
-  });
-}
-
 async function prepareVideo(file: File, extension: MediaExtension): Promise<PreparedMedia> {
   const video = document.createElement('video');
   video.preload = 'auto';
   video.muted = true;
   video.playsInline = true;
-  const url = URL.createObjectURL(file.type ? file : file.slice(0, file.size, mediaType(extension)));
+  const type = mediaType(extension);
+  const url = URL.createObjectURL(file.type === type ? file : file.slice(0, file.size, type));
   try {
-    const metadata = videoEvent(video, 'loadedmetadata');
-    video.src = url;
-    await metadata;
+    await loadVideoFrame(video, url);
+    video.pause();
     const { videoWidth: width, videoHeight: height, duration: durationSec } = video;
     if (!width || !height || !Number.isFinite(durationSec) || durationSec <= 0) {
       throw new Error('영상의 길이나 크기를 읽을 수 없어요.');
     }
-    const frame = videoEvent(video, 'seeked');
-    video.currentTime = Math.min(0.25, durationSec / 2);
-    await frame;
     const poster = await webp(video, width, height, 1600);
     return { file, extension, width, height, takenAt: null, durationSec, previews: [poster] };
   } finally {
