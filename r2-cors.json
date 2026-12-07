@@ -1,0 +1,14 @@
+{
+  "rules": [
+    {
+      "id": "nglog-browser-uploads",
+      "allowed": {
+        "origins": ["https://nglog.nglog.workers.dev"],
+        "methods": ["PUT"],
+        "headers": ["Content-Type", "If-None-Match"]
+      },
+      "exposeHeaders": ["ETag"],
+      "maxAgeSeconds": 600
+    }
+  ]
+}

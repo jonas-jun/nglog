@@ -12,6 +12,11 @@ export const onRequest = defineMiddleware((context, next) => {
   locals.role = token && secrets ? readSession(token, secrets) : null;
 
   if (url.pathname === '/login' || url.pathname === '/login/') return next();
-  if (!locals.role) return context.redirect('/login', 303);
+  if (!locals.role) {
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
+      return new Response(null, { status: 401 });
+    }
+    return context.redirect('/login', 303);
+  }
   return next();
 });

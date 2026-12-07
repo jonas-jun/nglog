@@ -72,11 +72,14 @@
 * **원본 보존:** 업로드한 원본 파일(HEIC/JPEG/MOV/MP4 등)은 **어떤 변환도 하지 않고** EXIF를 포함한 그대로 비공개 저장소에 보관한다.
 * **화면용 사본:** 브라우저에서 WebP 사본을 만들어(예: 긴 변 1600px, 800px) 함께 업로드한다. 화면에는 사본만 보여준다.
   * Canvas로 다시 그려 만들기 때문에 사본에는 EXIF가 남지 않는다. → **집 GPS 좌표가 화면용 사진으로 노출되지 않는다.**
+  * Canvas에서 WebP를 인코딩할 수 없는 브라우저에서는 WASM 인코더를 불러온다.
 * **EXIF 날짜 추출:** `exifr`로 `DateTimeOriginal`을 읽어 기록 날짜에 자동 입력한다. EXIF 시각에는 시간대 정보가 없으므로 서울 현지 시각으로 간주한다.
 * **HEIC 대응:** Safari 이외 브라우저는 HEIC를 직접 디코딩하지 못하므로, 사본 생성 시 WASM 디코더(예: `heic2any` 계열)로 대체 처리한다. 원본은 HEIC 그대로 보관.
 * **영상:** 원본을 그대로 업로드하고, 브라우저에서 대표 프레임(포스터 이미지)을 추출해 함께 저장한다. 서버 트랜스코딩은 하지 않는다.
   * 알려진 제약: 아이폰 HEVC 영상은 일부 안드로이드 브라우저에서 재생되지 않을 수 있다. (필요 시 아이폰 카메라 설정 '높은 호환성' 사용)
 * **업로드 경로:** Worker 요청 크기 한도를 피하기 위해 R2 Presigned URL로 브라우저에서 R2에 직접 업로드한다. 큰 영상은 멀티파트 업로드.
+  * 파일은 한 번에 하나씩 1 GiB까지 올린다. 16 MiB를 넘는 파일은 같은 크기의 조각으로 나눠 보내고 마지막 조각만 남은 크기로 전송한다. 같은 화면에서 다시 시도하면 성공한 조각은 건너뛴다.
+  * 업로드가 완료되면 관리자 화면에서 미리 볼 수 있다. 기록과 연결하기 전의 업로드는 관리자만 볼 수 있다. 화면용 사진과 영상 포스터는 WebP이고, 영상 재생에는 원본을 사용한다.
 * **비율 정보:** 업로드 시 실제 `width`, `height`를 저장해 레이아웃 밀림(CLS) 없이 원래 비율대로 보여준다. 사진을 억지로 자르지 않는다.
 
 ### F-03. '첫 순간 (First Moments)' 마일스톤 하이라이트
@@ -158,7 +161,10 @@ originals/{YYYY}/{MM}/{media_id}.{원본 확장자}
 display/{media_id}-1600.webp
 display/{media_id}-800.webp
 posters/{media_id}.webp        ← 영상 대표 프레임
+_uploads/{media_id}.json       ← 기록 연결 전 업로드 정보 및 완료 여부
 ```
+
+원본 키의 연·월은 업로드 화면에서 확인한 기록 날짜를 따른다. 업로드 정보는 사본과 원본의 전송을 확인하기 전까지 미리보기에 사용하지 않는다. 완료된 원본은 보존하며, 끝내지 못한 멀티파트는 R2의 미완료 업로드 만료 정책을 따른다.
 
 ### 5.3 로컬 개발 및 Worker 배포
 
@@ -183,6 +189,20 @@ npx wrangler deploy --secrets-file ~/.config/nglog/auth.env
 ```
 
 이후 배포는 `npm run build`와 `npx wrangler deploy`로 진행한다. 패스코드 교체 시 새 파일을 생성해 `--secrets-file`로 배포하면 두 역할의 패스코드와 서명 키가 한 번에 바뀐다. 가족과 관리자에게 해당 역할의 코드만 공유한다.
+
+### 5.4 R2 직접 업로드 설정
+
+로컬에서는 Wrangler의 로컬 S3 엔드포인트와 로컬 D1을 사용한다. 관리자 계정으로 로그인한 뒤 `사진 · 영상 올리기`에서 합성 테스트 파일을 올릴 수 있다.
+
+운영에서는 Cloudflare R2에 `nglog-media` 버킷으로 범위를 제한한 **Object Read & Write** API 토큰을 만든다. 계정 ID, 액세스 키 ID, 비밀 액세스 키를 각각 `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`로 권한이 제한된 로컬 파일 `~/.config/nglog/r2.env`에 적는다. 기존 인증 시크릿이 들어 있는 Worker에서 다음을 실행한다.
+
+```sh
+npx wrangler r2 bucket cors set nglog-media --file r2-cors.json
+npm run build
+npx wrangler deploy --secrets-file ~/.config/nglog/r2.env
+```
+
+`r2-cors.json`에는 업로드 화면의 오리진과 PUT에 필요한 헤더를 설정한다. 웹 주소를 바꾸면 해당 오리진도 바꾼다. 미디어는 비공개 Worker 경로로 읽으므로 버킷의 공개 접근은 꺼 둔다.
 
 ---
 
@@ -240,8 +260,11 @@ npx wrangler deploy --secrets-file ~/.config/nglog/auth.env
   * ✅ `workers.dev`에 목업 데이터를 배포하고 HTTPS·로그인·로그아웃 동작 확인.
   * 카카오톡 인앱 브라우저와 실제 모바일 기기에서 로그인 및 타임라인 확인.
 * **Phase 3: 업로드 파이프라인**
-  * EXIF 날짜 추출, HEIC 대응, WebP 사본 생성(GPS 제거), 영상 포스터 추출.
-  * R2 Presigned URL 직접 업로드(멀티파트 포함), 세션 확인 후 미디어를 제공하는 Worker 경로.
+  * ✅ EXIF 날짜 추출, HEIC 대응, EXIF·XMP가 제거된 WebP 사본 및 영상 포스터 생성.
+  * ✅ 로컬 R2에 Presigned URL로 직접 전송(멀티파트 포함), 세션으로 미디어 접근 제어, 관리자의 업로드 미리보기 확인.
+  * ✅ 운영 R2 버킷에 일기장 오리진의 직접 업로드 CORS 규칙 적용.
+  * ✅ 운영 Worker에 R2 S3 키를 등록하고 합성 HEIC·MP4로 직접 업로드, 원본 보존, 미리보기 및 접근 제어 확인.
+  * iPhone Safari, Android Chrome, 카카오톡 인앱 브라우저에서 업로드 확인.
 * **Phase 4: 기록 CRUD**
   * `entries`·`media` 조회/작성/수정/삭제, 여러 장 레이아웃, 소프트 삭제와 휴지통.
 * **Phase 5: 백업 다운로드**

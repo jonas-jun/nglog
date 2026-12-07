@@ -1,0 +1,145 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { todayInSeoul } from '../lib/age';
+
+export const prerender = false;
+if (Astro.locals.role !== 'admin') return new Response(null, { status: 403 });
+const today = todayInSeoul();
+---
+
+<Layout title="사진 · 영상 올리기">
+  <main class="mx-auto max-w-lg px-5 py-10">
+    <a href="/" class="inline-flex min-h-11 items-center text-sm text-ink underline underline-offset-4">← 일기장</a>
+    <h1 class="mt-3 font-serif text-3xl font-bold">사진 · 영상 올리기</h1>
+    <p class="mt-3 text-sm leading-6 text-stone">원본과 화면용 사본을 보관해요. 업로드한 파일은 이 화면에서 미리 볼 수 있어요.</p>
+
+    <form id="upload-form" class="mt-8 space-y-5">
+      <label class="block text-sm font-medium">
+        사진 또는 영상
+        <input type="file" name="file" accept="image/*,video/*,.heic,.heif,.mov,.m4v" required
+          class="mt-2 block min-h-12 w-full min-w-0 rounded-md border border-line bg-surface px-2 py-2 text-base file:mr-2 file:rounded file:border-0 file:bg-sand file:px-3 file:py-1 file:text-ink" />
+      </label>
+      <label class="block text-sm font-medium">
+        기록 날짜
+        <input type="date" name="recordedDate" value={today} required
+          class="mt-2 block min-h-12 w-full min-w-0 rounded-md border border-line bg-surface px-3 text-base" />
+      </label>
+      <button type="submit" disabled
+        class="min-h-12 w-full rounded-md bg-sand px-4 text-sm font-semibold hover:bg-blush disabled:opacity-60">
+        파일 올리기
+      </button>
+      <progress hidden class="block h-2 w-full appearance-none overflow-hidden rounded-full bg-line [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-apricot [&::-moz-progress-bar]:bg-apricot" max="100" value="0" aria-label="업로드 진행률"></progress>
+      <p data-status role="status" class="min-h-6 text-sm text-stone"></p>
+      <p data-error role="alert" class="text-sm font-medium text-ink" hidden></p>
+    </form>
+    <noscript><p class="mt-5 text-sm text-ink">사진과 영상을 올리려면 JavaScript가 필요해요.</p></noscript>
+    <figure data-preview class="mt-5" hidden></figure>
+  </main>
+</Layout>
+
+<script>
+  import { previewDimensions } from '../lib/media-upload';
+  import { prepareMedia, type PreparedMedia } from '../lib/prepare-media';
+  import { sendMedia } from '../lib/send-media';
+
+  const form = document.querySelector<HTMLFormElement>('#upload-form')!;
+  const picker = form.querySelector<HTMLInputElement>('[type=file]')!;
+  const date = form.querySelector<HTMLInputElement>('[type=date]')!;
+  const submit = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+  const progress = form.querySelector<HTMLProgressElement>('progress')!;
+  const status = form.querySelector<HTMLElement>('[data-status]')!;
+  const notice = form.querySelector<HTMLElement>('[data-error]')!;
+  const preview = document.querySelector<HTMLElement>('[data-preview]')!;
+
+  let media: PreparedMedia | undefined;
+  let uploadId: string | undefined;
+  let uploadDate: string | undefined;
+  const completed = new Map<string, string>();
+
+  function showError(error: unknown, fallback: string) {
+    status.textContent = '';
+    notice.textContent = error instanceof TypeError ? fallback : error instanceof Error ? error.message : fallback;
+    notice.hidden = false;
+  }
+
+  picker.addEventListener('change', async () => {
+    const file = picker.files?.[0];
+    media = undefined;
+    uploadId = uploadDate = undefined;
+    completed.clear();
+    submit.disabled = true;
+    progress.hidden = notice.hidden = preview.hidden = true;
+    preview.replaceChildren();
+    status.textContent = '';
+    date.readOnly = false;
+    date.value = date.defaultValue;
+    if (!file) return;
+
+    picker.disabled = date.disabled = true;
+    status.textContent = '화면용 사본을 만들고 있어요.';
+    try {
+      media = await prepareMedia(file);
+      if (media.takenAt) date.value = media.takenAt.slice(0, 10);
+      status.textContent = media.takenAt ? '사진의 촬영 날짜를 넣었어요.' : '기록 날짜를 확인해 주세요.';
+      submit.disabled = false;
+    } catch (error) {
+      showError(error, '파일을 준비하지 못했어요. 다시 선택해 주세요.');
+      picker.value = '';
+    } finally {
+      picker.disabled = date.disabled = false;
+    }
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!media) return;
+
+    uploadId ??= crypto.randomUUID();
+    uploadDate ??= date.value;
+    picker.disabled = submit.disabled = date.readOnly = true;
+    notice.textContent = '';
+    notice.hidden = true;
+    progress.hidden = false;
+    progress.value = 0;
+    status.textContent = '원본과 화면용 사본을 올리고 있어요.';
+    try {
+      const result = await sendMedia(media, uploadDate, uploadId, completed, (sent, total) => {
+        progress.value = Math.round(100 * sent / total);
+      });
+      const url = `/media/${result.id}`;
+      const visual = result.kind === 'video' ? document.createElement('video') : document.createElement('img');
+      visual.width = result.width;
+      visual.height = result.height;
+      visual.className = 'h-auto w-full rounded-md';
+      if (visual instanceof HTMLVideoElement) {
+        visual.src = `${url}/original`;
+        visual.poster = `${url}/poster`;
+        visual.controls = visual.playsInline = true;
+        visual.preload = 'none';
+      } else {
+        const large = previewDimensions(result.width, result.height, 1600);
+        const small = previewDimensions(result.width, result.height, 800);
+        visual.width = large.width;
+        visual.height = large.height;
+        visual.src = `${url}/1600`;
+        if (small.width < large.width) {
+          visual.srcset = `${url}/800 ${small.width}w, ${url}/1600 ${large.width}w`;
+          visual.sizes = '(max-width: 32rem) calc(100vw - 2.5rem), 29.5rem';
+        }
+        visual.alt = '방금 올린 사진';
+      }
+      preview.replaceChildren(visual);
+      preview.hidden = false;
+      progress.hidden = true;
+      status.textContent = '원본과 화면용 사본을 보관했어요.';
+      media = undefined;
+      date.readOnly = false;
+      picker.value = '';
+    } catch (error) {
+      showError(error, '연결이 끊겼어요. 다시 누르면 남은 파일부터 올려요.');
+    } finally {
+      picker.disabled = false;
+      submit.disabled = !media;
+    }
+  });
+</script>
