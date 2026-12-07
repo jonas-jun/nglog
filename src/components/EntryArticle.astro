@@ -1,0 +1,41 @@
+---
+import { BIRTH_DATE } from '../config';
+import { ageOn, formatAge } from '../lib/age';
+import { formatKoreanDate } from '../lib/timeline';
+import type { Entry } from '../lib/types';
+import MediaGallery from './MediaGallery.astro';
+
+interface Props {
+  entry: Entry;
+}
+const { entry } = Astro.props;
+const age = formatAge(ageOn(BIRTH_DATE, entry.recordedDate));
+---
+
+<article
+  id={`entry-${entry.id}`}
+  data-entry
+  data-milestone={entry.milestoneLabel ? 'true' : 'false'}
+  class="scroll-mt-28"
+>
+  <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-stone">
+    <time datetime={entry.recordedDate}>{formatKoreanDate(entry.recordedDate)}</time>
+    <span aria-hidden="true">·</span>
+    <span class="tabular-nums">{age}</span>
+    {entry.milestoneLabel && (
+      <span class="rounded-full bg-blush px-2.5 py-0.5 text-xs font-medium text-apricot">
+        ✨ {entry.milestoneLabel}
+      </span>
+    )}
+  </p>
+
+  {entry.media.length > 0 && (
+    <div class="-mx-5 mt-3 sm:mx-0 sm:overflow-hidden sm:rounded-sm">
+      <MediaGallery media={entry.media} />
+    </div>
+  )}
+
+  <h3 class="mt-4 font-serif text-xl leading-snug font-bold">{entry.title}</h3>
+  <p class="mt-2 font-serif text-[17px] leading-8 whitespace-pre-line">{entry.content}</p>
+  <p class="mt-3 text-right text-[13px] text-stone">— {entry.author}</p>
+</article>
