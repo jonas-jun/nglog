@@ -12,7 +12,7 @@
     "astro": "astro",
     "generate-types": "wrangler types",
     "test": "vitest run",
-    "check": "astro check"
+    "check": "npm run generate-types && astro check"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",

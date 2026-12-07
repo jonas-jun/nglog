@@ -1,12 +1,35 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"compatibility_date": "2026-12-01",
-	"compatibility_flags": ["global_fetch_strictly_public"],
+	"compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat"],
 	"name": "nglog",
-	"main": "@astrojs/cloudflare/entrypoints/server",
+	"main": "./src/worker.ts",
+	"workers_dev": true,
+	"preview_urls": false,
+	"vars": {
+		"BIRTH_DATE": "2026-04-27"
+	},
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS"
+	},
+	"d1_databases": [{
+		"binding": "DB",
+		"database_name": "nglog",
+		"database_id": "9ffb6792-1b11-4df3-ae7e-3f75a1e44049",
+		"migrations_dir": "migrations"
+	}],
+	"r2_buckets": [{
+		"binding": "MEDIA",
+		"bucket_name": "nglog-media"
+	}],
+	"ratelimits": [{
+		"name": "LOGIN_RATE_LIMIT",
+		"namespace_id": "1001",
+		"simple": { "limit": 8, "period": 60 }
+	}],
+	"secrets": {
+		"required": ["FAMILY_PASSCODE_HASH", "ADMIN_PASSCODE_HASH", "SESSION_SIGNING_KEY"]
 	},
 	"observability": {
 		"enabled": true

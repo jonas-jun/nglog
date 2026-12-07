@@ -93,8 +93,9 @@
 
 ### F-05. 가족 전용 프라이빗 접근 제어
 * **검색 차단:** `noindex, nofollow` 메타 태그 + `X-Robots-Tag` 헤더 + `robots.txt`.
-* **패스코드 인증:** 가족 패스코드와 관리자 패스코드를 분리한다. 입력 시 역할(`family` / `admin`)이 담긴 서명된 HTTP-only 세션 쿠키를 발급해 재입력 없이 열람한다.
-* **패스코드 교체:** 패스코드를 바꾸면 기존 세션이 모두 무효화된다. (쿠키에 패스코드 버전을 담고, 버전이 다르면 거부)
+* **패스코드 인증:** 가족과 관리자에게 각각 96비트 난수로 생성한 패스코드를 발급한다. 로그인에 성공하면 HMAC-SHA-256으로 서명한 `HttpOnly` · `Secure` · `SameSite=Lax` 쿠키에 역할(`family` / `admin`)과 만료 시각을 담는다. 세션은 30일 동안 유효하며, 로그인 시도에는 Cloudflare의 IP별 요청 제한을 적용한다.
+* **HTTPS:** 배포 환경에서 HTTP 페이지 요청은 HTTPS로 전환하고, 상태를 바꾸는 HTTP 요청은 거부한다.
+* **패스코드 교체:** 두 패스코드의 SHA-256 해시를 세션의 서명·검증 입력에 포함한다. 어느 한쪽의 패스코드 해시를 교체해도 기존 가족·관리자 세션이 함께 무효화된다. 서명 키 교체도 세션 전체를 만료시킨다.
 * **사진·영상도 보호:** R2 버킷은 **비공개**로 두고, 모든 미디어는 세션을 확인하는 Worker 경로를 통해서만 제공한다. URL이 카톡으로 퍼져도 로그인 없이는 볼 수 없다.
 
 ### F-06. 백업 다운로드 버튼
@@ -102,10 +103,11 @@
 * **결과물:**
   ```
   nglog-backup-YYYY-MM-DD.zip
-  ├── entries.json   ← 모든 일기·마일스톤·타임캡슐 (복원용)
+  ├── entries.json   ← 모든 기록·편지·미디어 메타데이터·설정 (복원용)
   ├── entries/       ← 날짜별 Markdown (사람이 바로 읽는 용도)
   └── media/         ← 원본 사진·영상 (EXIF 포함)
   ```
+* **복원용 JSON v1:** 최상위 객체는 `format_version: 1`, `entries`, `media`, `time_capsules`, `settings`를 담는다. 각 배열의 행은 6장의 SQL 열 이름을 사용하고 NULL 필드와 소프트 삭제된 행도 보존한다. `media.entry_id`는 기록과 연결되고, 각 원본은 ZIP 안의 `media/` 아래에 `original_key` 경로 그대로 저장한다. 패스코드 해시와 서명 키는 Workers 시크릿에 저장한다.
 * **생성 위치:** ZIP은 서버가 아니라 **브라우저에서** 스트리밍으로 만든다(예: `client-zip`). 수 GB 단위의 원본도 Worker 메모리·CPU 한도와 무관하게 받을 수 있다. 용량이 크므로 PC(Chrome/Edge) 사용을 권장한다.
 * **원칙:** 백업 파일만으로 사이트 없이 모든 기록을 읽을 수 있어야 하며, 이 파일로 사이트를 다시 복원할 수 있어야 한다.
 
@@ -137,7 +139,7 @@
   * `exifr`: EXIF 촬영일 추출
   * HEIC 디코더 (WASM): Safari 이외 브라우저의 HEIC 사본 생성
   * `client-zip`: 브라우저 스트리밍 ZIP 생성 (백업)
-* **설정값:** 나경이 생년월일, 패스코드 해시, 세션 서명 키는 Workers 환경변수·시크릿으로 관리한다.
+* **설정값:** 나경이 생년월일은 `wrangler.jsonc`의 `BIRTH_DATE` Workers 환경변수로 관리한다. 패스코드 해시와 세션 서명 키는 Workers 시크릿에 저장한다.
 * **도메인:** 처음에는 `*.workers.dev` 주소로 시작하고, 필요할 때 커스텀 도메인을 연결한다. 연결할 경우 **자동 갱신 필수**.
 
 ### 5.1 예상 비용
@@ -157,6 +159,30 @@ display/{media_id}-1600.webp
 display/{media_id}-800.webp
 posters/{media_id}.webp        ← 영상 대표 프레임
 ```
+
+### 5.3 로컬 개발 및 Worker 배포
+
+로컬 패스코드는 최초 한 번 생성한다. `.dev.vars`는 Git에서 제외되며 첫 두 줄에서 가족용·관리자용 코드를 확인할 수 있다.
+
+```sh
+node scripts/generate-auth.mjs .dev.vars
+npx wrangler d1 migrations apply DB --local
+npx astro dev --background
+```
+
+배포에는 로컬과 별도의 패스코드를 쓴다. Cloudflare에서 R2를 활성화한 후 `nglog-media` 버킷을 생성하고 공개 개발 URL과 커스텀 도메인이 연결되어 있지 않은지 확인한다. `DB`는 `wrangler.jsonc`의 D1 데이터베이스에 연결된다.
+
+```sh
+npx wrangler login
+npx wrangler r2 bucket create nglog-media
+npx wrangler d1 migrations apply DB --remote
+mkdir -p -m 700 ~/.config/nglog
+node scripts/generate-auth.mjs ~/.config/nglog/auth.env
+npm run build
+npx wrangler deploy --secrets-file ~/.config/nglog/auth.env
+```
+
+이후 배포는 `npm run build`와 `npx wrangler deploy`로 진행한다. 패스코드 교체 시 새 파일을 생성해 `--secrets-file`로 배포하면 두 역할의 패스코드와 서명 키가 한 번에 바뀐다. 가족과 관리자에게 해당 역할의 코드만 공유한다.
 
 ---
 
@@ -196,7 +222,7 @@ posters/{media_id}.webp        ← 영상 대표 프레임
 
 ### 6.4 `settings` (키-값 설정)
 * `key` (TEXT, PK), `value` (TEXT)
-* 예: `passcode_version` (패스코드 교체 시 증가 → 기존 세션 무효화)
+* 서비스 설정용. 패스코드 교체와 세션 무효화는 Workers 시크릿으로 처리한다.
 
 ---
 
@@ -209,9 +235,10 @@ posters/{media_id}.webp        ← 영상 대표 프레임
   * ✅ 월령 계산기(D+0, 서울 기준, 월말 처리) 구현 및 단위 테스트.
   * ✅ 목업 데이터로 메인 타임라인(월령 챕터), 첫 순간 스트립, 챕터 점프, 필터, 작성 모달 UI 완성.
 * **Phase 2: Cloudflare 인프라 및 인증**
-  * Workers 배포, D1 데이터베이스·마이그레이션, 비공개 R2 버킷 생성.
-  * 가족/관리자 패스코드 인증, 서명 세션 쿠키, 패스코드 교체 시 세션 무효화, 검색 차단.
-  * `workers.dev`에 목업 데이터로 배포해 카톡 인앱 브라우저에서 확인.
+  * ✅ Workers 배포, D1 데이터베이스·마이그레이션, 비공개 R2 버킷 생성.
+  * ✅ 가족/관리자 패스코드 인증, 서명 세션 쿠키, 패스코드 교체 시 세션 무효화, 검색 차단.
+  * ✅ `workers.dev`에 목업 데이터를 배포하고 HTTPS·로그인·로그아웃 동작 확인.
+  * 카카오톡 인앱 브라우저와 실제 모바일 기기에서 로그인 및 타임라인 확인.
 * **Phase 3: 업로드 파이프라인**
   * EXIF 날짜 추출, HEIC 대응, WebP 사본 생성(GPS 제거), 영상 포스터 추출.
   * R2 Presigned URL 직접 업로드(멀티파트 포함), 세션 확인 후 미디어를 제공하는 Worker 경로.
