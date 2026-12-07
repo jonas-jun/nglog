@@ -51,3 +51,19 @@ export async function readManifest(bucket: R2Bucket, id: string) {
   const object = await bucket.get(manifestKey(id));
   return object ? object.json<UploadManifest>() : null;
 }
+
+export async function verifyOriginal(bucket: R2Bucket, upload: UploadManifest, parts: R2UploadedPart[]) {
+  const key = mediaKey(upload, 'original');
+  let original = await bucket.head(key);
+  if (!original && upload.uploadId) {
+    try {
+      await bucket.resumeMultipartUpload(key, upload.uploadId).complete(parts);
+    } catch (cause) {
+      original = await bucket.head(key);
+      if (!original) throw cause;
+    }
+    // 멀티파트 완료 응답에 HTTP 메타데이터가 없을 수 있어 저장된 객체를 확인한다.
+    original ??= await bucket.head(key);
+  }
+  return original?.size === upload.bytes && original.httpMetadata?.contentType === mediaType(upload.extension);
+}

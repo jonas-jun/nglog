@@ -4,7 +4,7 @@ import {
   isCleanWebp, isMediaId, isUploadTarget, MAX_WEBP_BYTES, mediaKey, mediaKind, mediaType, partCount,
   parseUploadMetadata, previewTargets, uploadBytes, type UploadManifest,
 } from '../../lib/media-upload';
-import { manifestKey, presignUpload, r2Uploader, readManifest } from '../../lib/r2-upload';
+import { manifestKey, presignUpload, r2Uploader, readManifest, verifyOriginal } from '../../lib/r2-upload';
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 const retry = () => error(503, '업로드를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -118,17 +118,7 @@ export const POST: APIRoute = async ({ locals, request, url }) => {
       if (!parts) return error(400, '전송한 파일 조각을 다시 확인해 주세요.');
       if (!await validatePreviews(bucket, manifest)) return error(409, '화면용 사본을 확인하지 못했어요. 파일을 다시 선택해 주세요.');
 
-      const key = mediaKey(manifest, 'original');
-      let original = await bucket.head(key);
-      if (!original && manifest.uploadId) {
-        try {
-          original = await bucket.resumeMultipartUpload(key, manifest.uploadId).complete(parts);
-        } catch (cause) {
-          original = await bucket.head(key);
-          if (!original) throw cause;
-        }
-      }
-      if (original?.size !== manifest.bytes || original.httpMetadata?.contentType !== mediaType(manifest.extension)) {
+      if (!await verifyOriginal(bucket, manifest, parts)) {
         return error(409, '원본 전체가 도착하지 않았어요. 다시 시도해 주세요.');
       }
       await bucket.put(manifestKey(id), JSON.stringify({ ...manifest, complete: true, uploadId: null }));
