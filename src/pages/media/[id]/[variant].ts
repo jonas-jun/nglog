@@ -4,7 +4,7 @@ import { isMediaId, isUploadTarget, mediaKey, mediaKind, mediaType } from '../..
 import { readManifest } from '../../../lib/r2-upload';
 import type { MediaRow } from '../../../lib/types';
 
-type MediaAccess = Pick<MediaRow, 'original_key' | 'kind' | 'mime_type'> & { deleted_at: string | null };
+type MediaAccess = Pick<MediaRow, 'original_key' | 'kind' | 'mime_type' | 'deleted_at'> & { entry_deleted_at: string | null };
 export const prerender = false;
 
 function byteRange(header: string, size: number) {
@@ -21,11 +21,11 @@ export const GET: APIRoute = async ({ locals, params, request }) => {
   if (!isMediaId(id) || !isUploadTarget(variant)) return new Response(null, { status: 404 });
 
   const record = await env.DB.prepare(
-    `SELECT m.original_key, m.kind, m.mime_type, e.deleted_at
+    `SELECT m.original_key, m.kind, m.mime_type, m.deleted_at, e.deleted_at AS entry_deleted_at
      FROM media m JOIN entries e ON e.id = m.entry_id
      WHERE m.id = ?`,
   ).bind(id).first<MediaAccess>();
-  if (record?.deleted_at) return new Response(null, { status: 404 });
+  if (record?.deleted_at || record?.entry_deleted_at) return new Response(null, { status: 404 });
   const manifest = !record && locals.role === 'admin' ? await readManifest(env.MEDIA, id) : null;
   if (!record && !manifest?.complete) return new Response(null, { status: 404 });
 

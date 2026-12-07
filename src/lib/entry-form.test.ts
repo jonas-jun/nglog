@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, readEntryPost, validateEntry } from './entry-form';
+import { renderEntryMarkdown } from './entry-markdown';
+
+const valid = { recordedDate: '2028-02-29', title: '첫 걸음', content: '', milestoneLabel: '', author: '엄마' };
+
+describe('기록 입력 검증', () => {
+  it('윤년 날짜와 80자 제목을 받고 잘못된 날짜와 긴 제목을 거부한다', () => {
+    expect(validateEntry({ ...valid, title: '가'.repeat(80) })).toBeNull();
+    expect(validateEntry({ ...valid, recordedDate: '2026-02-29' })).toBeTruthy();
+    expect(validateEntry({ ...valid, title: '가'.repeat(81) })).toBeTruthy();
+    expect(validateEntry({ ...valid, title: '첫\n걸음' })).toBeTruthy();
+  });
+
+  it('앞뒤 공백이 있는 제목을 정리하고 마크다운 공백은 보존한다', () => {
+    const form = new URLSearchParams({ ...valid, title: ' 첫 걸음 ', content: '    예시\r\n    기록\n' });
+    expect(readEntryForm(form)).toEqual({ ...valid, content: '    예시\n    기록\n' });
+  });
+
+  it('첨부 순서를 보존하고 중복, 잘못된 ID, 한도 초과를 거부한다', () => {
+    const ids = Array.from({ length: MAX_ATTACHMENTS + 1 }, (_, i) => `b910d1e5-e01f-4d4a-a414-${String(i).padStart(12, '0')}`);
+    const form = (...values: string[]) => new URLSearchParams(values.map((value) => ['mediaId', value]));
+    const ordered = ids.slice(1).reverse();
+    expect(readAttachmentIds(form(...ordered))).toEqual(ordered);
+    expect(readAttachmentIds(form(ids[0], ids[0]))).toBeNull();
+    expect(readAttachmentIds(form('없는 파일'))).toBeNull();
+    expect(readAttachmentIds(form(...ids))).toBeNull();
+  });
+
+  it('같은 출처의 폼을 받고 다른 출처와 너무 큰 본문을 거부한다', async () => {
+    const url = new URL('https://example.test/entries/new');
+    const post = (origin: string, content: string) => new Request(url, {
+      method: 'POST', headers: { Origin: origin }, body: new URLSearchParams({ content }),
+    });
+    const content = '가'.repeat(20_000);
+    expect((await readEntryPost(post(url.origin, content), url))?.get('content')).toBe(content);
+    expect(await readEntryPost(post('https://elsewhere.test', content), url)).toBeNull();
+    expect(await readEntryPost(post(url.origin, '가'.repeat(40_000)), url)).toBeNull();
+  });
+});
+
+it('일기 서식을 표시하고 본문의 HTML과 외부 이미지를 실행하지 않는다', () => {
+  const html = renderEntryMarkdown('**첫 걸음**\n\n<mark>오늘</mark>\n\n![사진](https://example.test/photo.jpg)');
+  expect(html).toContain('<strong>첫 걸음</strong>');
+  expect(html).toContain('&lt;mark&gt;오늘&lt;/mark&gt;');
+  expect(html).not.toContain('<img');
+});

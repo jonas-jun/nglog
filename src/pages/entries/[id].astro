@@ -1,0 +1,270 @@
+---
+import { env } from 'cloudflare:workers';
+import AttachmentRow from '../../components/AttachmentRow.astro';
+import MediaUploader from '../../components/MediaUploader.astro';
+import { BIRTH_DATE } from '../../config';
+import Layout from '../../layouts/Layout.astro';
+import { todayInSeoul } from '../../lib/age';
+import { createEntry, getEntry, resolveAttachments, trashEntry, updateEntry } from '../../lib/entries';
+import { entryAuthors, entryLimits, MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, readEntryPost, validateEntry } from '../../lib/entry-form';
+import { isMediaId } from '../../lib/media-upload';
+
+export const prerender = false;
+if (Astro.locals.role !== 'admin') return new Response(null, { status: 403 });
+
+const routeId = Astro.params.id;
+const isNew = routeId === 'new';
+const saved = isMediaId(routeId) ? await getEntry(env.DB, routeId) : null;
+if (!isNew && !saved) return new Response(null, { status: 404 });
+
+let id = saved?.entry.id ?? crypto.randomUUID();
+let version = saved?.version ?? '';
+const current = saved?.entry.media ?? [];
+let media = current;
+let uncheckedIds: string[] | undefined;
+let error: string | null = null;
+let stale = false;
+let fields = {
+  recordedDate: saved?.entry.recordedDate ?? todayInSeoul(),
+  title: saved?.entry.title ?? '',
+  content: saved?.entry.content ?? '',
+  milestoneLabel: saved?.entry.milestoneLabel ?? '',
+  author: saved?.entry.author ?? entryAuthors[0],
+};
+
+if (Astro.request.method === 'POST') {
+  const form = await readEntryPost(Astro.request, Astro.url);
+  if (!form) return new Response(null, { status: 400 });
+  const submittedVersion = form.get('version');
+  const action = form.get('action');
+  if (action !== 'save' && action !== 'trash') return new Response(null, { status: 400 });
+  if (isNew) {
+    const submittedId = form.get('entryId');
+    if (action !== 'save' || !isMediaId(submittedId)) return new Response(null, { status: 400 });
+    id = submittedId;
+    if (await getEntry(env.DB, id)) return Astro.redirect(`/#entry-${id}`, 303);
+  } else if (typeof submittedVersion !== 'string') {
+    return new Response(null, { status: 400 });
+  } else {
+    stale = submittedVersion !== version;
+    version = submittedVersion;
+  }
+
+  if (action === 'save') fields = readEntryForm(form);
+  const ids = action === 'save' ? readAttachmentIds(form) : [];
+  if (action === 'save' && ids) uncheckedIds = ids;
+  try {
+    const resolved = ids && action === 'save' ? await resolveAttachments(env.DB, env.MEDIA, ids, current) : [];
+    uncheckedIds = undefined;
+    const attachments = resolved.filter((attachment) => attachment !== null);
+    if (ids && action === 'save') media = attachments.map((attachment) => attachment.media);
+    if (!stale && action === 'trash') {
+      if (await trashEntry(env.DB, id, version)) return Astro.redirect('/entries/trash', 303);
+      stale = true;
+    }
+    if (!stale && action === 'save') {
+      error = validateEntry(fields);
+      if (!ids) error ??= '첨부 파일 목록을 다시 확인해 주세요.';
+      else if (resolved.includes(null)) error ??= '연결할 수 없는 파일이 있어요. 첨부 목록을 확인해 주세요.';
+      if (!error) {
+        if (isNew) await createEntry(env.DB, id, fields, attachments);
+        else stale = !await updateEntry(env.DB, id, version, fields, attachments);
+        if (!stale) return Astro.redirect(`/#entry-${id}`, 303);
+      }
+    }
+    if (stale) error = '다른 화면에서 이 기록을 바꿨어요. 최신 기록을 확인한 뒤 다시 수정해 주세요.';
+    Astro.response.status = stale ? 409 : 422;
+  } catch (cause) {
+    if (isNew && await getEntry(env.DB, id).catch(() => null)) return Astro.redirect(`/#entry-${id}`, 303);
+    console.error('기록 변경 실패', { id, action, error: cause instanceof Error ? cause.name : 'D1 또는 R2' });
+    error = '기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+    Astro.response.status = 503;
+  }
+} else {
+  const seed = Astro.url.searchParams.get('media');
+  if (isNew && isMediaId(seed)) {
+    const [attachment] = await resolveAttachments(env.DB, env.MEDIA, [seed], []);
+    if (attachment) {
+      media = [attachment.media];
+      fields.recordedDate = attachment.manifest?.recordedDate ?? fields.recordedDate;
+    } else {
+      error = '연결할 수 없는 파일이에요.';
+    }
+  }
+}
+
+const title = isNew ? '새 기록' : '기록 수정';
+const attachmentIds = uncheckedIds ?? media.map((attachment) => attachment.id);
+const mediaById = new Map(media.map((attachment) => [attachment.id, attachment]));
+const label = 'block text-sm font-medium';
+const field = 'mt-2 block min-h-12 w-full min-w-0 rounded-md border border-line bg-surface px-3 py-2 text-base';
+const back = saved ? `/#entry-${saved.entry.id}` : '/';
+---
+
+<Layout title={title}>
+  <main class="mx-auto max-w-lg px-5 pt-8 pb-16">
+    <a href={back} class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 일기장</a>
+    <h1 class="mt-2 font-serif text-3xl font-bold">{title}</h1>
+
+    {error && <p role="alert" class="mt-5 rounded-md bg-blush px-4 py-3 text-sm">{error}</p>}
+    {stale && <a href={`/entries/${id}`} target="_blank" rel="noopener"
+      class="mt-2 inline-flex min-h-11 items-center text-sm underline underline-offset-4">최신 기록을 새 창에서 열기</a>}
+    <form method="post" id="entry-form" data-birth-date={BIRTH_DATE}
+      data-suggest-date={isNew && Astro.request.method === 'GET' && attachmentIds.length === 0 ? 'yes' : 'no'}
+      class="mt-8 space-y-5">
+      <input type="hidden" name="entryId" value={id} />
+      <input type="hidden" name="version" value={version} />
+      <label class={label}>
+        날짜
+        <input type="date" name="recordedDate" value={fields.recordedDate} required class={field} />
+      </label>
+      <p data-age-preview class="-mt-3 text-sm text-stone tabular-nums"></p>
+      <label class={label}>
+        제목
+        <input name="title" value={fields.title} required maxlength={entryLimits.title} class={`${field} font-serif`} />
+      </label>
+      <label class={label}>
+        일기
+        <textarea name="content" maxlength={entryLimits.content} rows="6"
+          class={`${field} font-serif leading-7`}>{fields.content}</textarea>
+      </label>
+      <label class={label}>
+        ✨ 첫 순간 <span class="font-normal text-stone">(선택)</span>
+        <input name="milestoneLabel" value={fields.milestoneLabel} maxlength={entryLimits.milestoneLabel}
+          placeholder="예 · 첫 뒤집기" class={field} />
+      </label>
+      <label class={label}>
+        작성자
+        <input name="author" value={fields.author} required maxlength={entryLimits.author} list="entry-authors" class={field} />
+      </label>
+      <datalist id="entry-authors">{entryAuthors.map((author) => <option value={author} />)}</datalist>
+
+      <fieldset class="space-y-3 border-t border-line pt-4">
+        <legend class="pr-2 text-sm font-medium">첨부 파일</legend>
+        <ol data-attachments>
+          {attachmentIds.map((attachmentId, position) => <AttachmentRow id={attachmentId} media={mediaById.get(attachmentId)} position={position} />)}
+        </ol>
+        <template data-attachment-template><AttachmentRow /></template>
+        <p data-attachment-status role="status" class="text-sm text-stone"></p>
+        <p data-attachment-limit hidden class="text-sm text-stone">이 기록에 파일 {MAX_ATTACHMENTS}개를 첨부했어요.</p>
+        <MediaUploader />
+      </fieldset>
+      <button type="submit" name="action" value="save" disabled={stale}
+        class="min-h-12 w-full rounded-md bg-blush px-4 text-sm font-semibold hover:bg-sand disabled:opacity-60">
+        {isNew ? '기록 저장' : '수정 저장'}
+      </button>
+    </form>
+
+    {saved && <details class="mt-6 border-t border-line pt-2">
+      <summary class="min-h-11 cursor-pointer py-3 text-sm text-stone">기록 삭제</summary>
+      <form method="post" class="space-y-3">
+        <input type="hidden" name="version" value={version} />
+        <p class="text-sm text-stone">휴지통으로 보낸 기록은 가족에게 숨겨지며 복구할 수 있어요.</p>
+        <button type="submit" name="action" value="trash" disabled={stale}
+          class="min-h-11 rounded-md bg-sand px-4 text-sm disabled:opacity-60">휴지통으로 보내기</button>
+      </form>
+    </details>}
+  </main>
+</Layout>
+
+<script>
+  import { ageOn, formatAge, isCalendarDate } from '../../lib/age';
+  import { MAX_ATTACHMENTS } from '../../lib/entry-form';
+  import { previewDimensions } from '../../lib/media-upload';
+  import { initMediaUploader } from '../../lib/media-uploader';
+
+  const form = document.querySelector<HTMLFormElement>('#entry-form')!;
+  const date = form.querySelector<HTMLInputElement>('input[type=date]')!;
+  const preview = form.querySelector<HTMLElement>('[data-age-preview]')!;
+  const list = form.querySelector<HTMLOListElement>('[data-attachments]')!;
+  const template = form.querySelector<HTMLTemplateElement>('[data-attachment-template]')!;
+  const uploader = form.querySelector<HTMLElement>('[data-uploader]')!;
+  const status = form.querySelector<HTMLElement>('[data-attachment-status]')!;
+  const limit = form.querySelector<HTMLElement>('[data-attachment-limit]')!;
+  const save = form.querySelector<HTMLButtonElement>('button[value=save]')!;
+  let suggestDate = form.dataset.suggestDate === 'yes';
+  let pending = false;
+  const stale = save.disabled;
+
+  function updateAge() {
+    preview.textContent = isCalendarDate(date.value) ? formatAge(ageOn(form.dataset.birthDate!, date.value)) : '';
+  }
+  date.addEventListener('input', () => {
+    suggestDate = false;
+    updateAge();
+  });
+  updateAge();
+
+  function updateAttachments() {
+    [...list.querySelectorAll<HTMLLIElement>('[data-attachment]')].forEach((row, index, rows) => {
+      const name = row.querySelector<HTMLElement>('[data-attachment-name]')!;
+      const type = row.dataset.kind === 'video' ? '영상' : row.dataset.kind === 'photo' ? '사진' : '확인 대기 중인 파일';
+      name.textContent = `${index + 1}. ${type}`;
+      row.querySelector<HTMLElement>('[data-attachment-actions]')!.hidden = false;
+      const up = row.querySelector<HTMLButtonElement>('[data-move=up]')!;
+      const down = row.querySelector<HTMLButtonElement>('[data-move=down]')!;
+      const remove = row.querySelector<HTMLButtonElement>('[data-remove]')!;
+      up.disabled = index === 0;
+      down.disabled = index === rows.length - 1;
+      up.setAttribute('aria-label', `${index + 1}번째 ${type} 위로 이동`);
+      down.setAttribute('aria-label', `${index + 1}번째 ${type} 아래로 이동`);
+      remove.setAttribute('aria-label', `${index + 1}번째 ${type} 빼기`);
+    });
+    limit.hidden = list.children.length < MAX_ATTACHMENTS;
+    uploader.hidden = !limit.hidden;
+  }
+
+  list.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+    const row = button?.closest<HTMLLIElement>('[data-attachment]');
+    if (!button || !row) return;
+    if (button.hasAttribute('data-remove')) {
+      const neighbor = row.nextElementSibling ?? row.previousElementSibling;
+      row.remove();
+      updateAttachments();
+      (neighbor?.querySelector<HTMLButtonElement>('[data-remove]') ?? uploader.querySelector('input'))?.focus();
+      status.textContent = `첨부 파일을 뺐어요. 남은 파일 ${list.children.length}개.`;
+    } else {
+      if (button.dataset.move === 'up' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+      if (button.dataset.move === 'down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+      updateAttachments();
+      const otherMove = button.dataset.move === 'up' ? 'down' : 'up';
+      (button.disabled ? row.querySelector<HTMLButtonElement>(`[data-move=${otherMove}]`) : button)?.focus();
+      status.textContent = `첨부 파일을 ${[...list.children].indexOf(row) + 1}번째로 옮겼어요.`;
+    }
+  });
+
+  if (!stale) {
+    updateAttachments();
+    initMediaUploader(uploader, {
+      date,
+      suggestDate(value) {
+        if (suggestDate && list.children.length === 0) {
+          date.value = value;
+          updateAge();
+        }
+      },
+      setPending(value) { pending = save.disabled = value; },
+      onComplete(media) {
+        suggestDate = false;
+        const row = template.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+        row.dataset.kind = media.kind;
+        row.querySelector<HTMLInputElement>('input')!.value = media.id;
+        const image = row.querySelector('img')!;
+        const dimensions = previewDimensions(media.width, media.height, media.kind === 'photo' ? 800 : 1600);
+        image.width = dimensions.width;
+        image.height = dimensions.height;
+        image.src = `/media/${media.id}/${media.kind === 'video' ? 'poster' : '800'}`;
+        image.hidden = false;
+        list.appendChild(row);
+        updateAttachments();
+      },
+    });
+  } else {
+    uploader.hidden = true;
+  }
+
+  form.addEventListener('submit', (event) => {
+    if (pending || stale) event.preventDefault();
+  });
+</script>

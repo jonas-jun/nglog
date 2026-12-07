@@ -16,17 +16,18 @@ const count = media.length;
   <div class="grid grid-cols-2 gap-1">
     {media.map((m, i) => (
       <div class:list={[count === 3 && i === 0 ? 'col-span-2 aspect-[2/1]' : 'aspect-square']}>
-        <MediaBox media={m} fit="cover" />
+        <MediaBox media={m} fit="contain" sizes={count === 3 && i === 0
+          ? '(max-width: 36rem) 100vw, 33.5rem' : '(max-width: 36rem) 50vw, 16.75rem'} />
       </div>
     ))}
   </div>
 )}
 
 {count >= 5 && (
-  <div class="no-scrollbar flex snap-x snap-mandatory gap-1 overflow-x-auto">
+  <div class="no-scrollbar flex snap-x snap-mandatory gap-1 overflow-x-auto" role="region" aria-label="사진과 영상 슬라이드" tabindex="0">
     {media.map((m) => (
-      <div class="h-72 shrink-0 snap-start sm:h-80" style={`aspect-ratio: ${m.width} / ${m.height};`}>
-        <MediaBox media={m} fit="cover" />
+      <div class="h-72 max-w-[85%] shrink-0 snap-start sm:h-80" style={`aspect-ratio: ${m.width} / ${m.height};`}>
+        <MediaBox media={m} fit="contain" sizes="(max-width: 36rem) 85vw, 28.5rem" />
       </div>
     ))}
   </div>
