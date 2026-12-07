@@ -263,7 +263,8 @@ npx wrangler deploy --secrets-file ~/.config/nglog/r2.env
   * ✅ EXIF 날짜 추출, HEIC 대응, EXIF·XMP가 제거된 WebP 사본 및 영상 포스터 생성.
   * ✅ 로컬 R2에 Presigned URL로 직접 전송(멀티파트 포함), 세션으로 미디어 접근 제어, 관리자의 업로드 미리보기 확인.
   * ✅ 운영 R2 버킷에 일기장 오리진의 직접 업로드 CORS 규칙 적용.
-  * 운영 R2 S3 키 등록 후 Worker를 배포하고 합성 파일로 직접 업로드 및 실기기 동작 확인.
+  * ✅ 운영 Worker에 R2 S3 키를 등록하고 합성 HEIC·MP4로 직접 업로드, 원본 보존, 미리보기 및 접근 제어 확인.
+  * iPhone Safari, Android Chrome, 카카오톡 인앱 브라우저에서 업로드 확인.
 * **Phase 4: 기록 CRUD**
   * `entries`·`media` 조회/작성/수정/삭제, 여러 장 레이아웃, 소프트 삭제와 휴지통.
 * **Phase 5: 백업 다운로드**
