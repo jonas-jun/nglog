@@ -35,7 +35,12 @@ const isAdmin = Astro.locals.role === 'admin';
         <button type="submit" class="min-h-11 rounded-full px-4 text-sm hover:bg-sand focus:outline-2 focus:outline-solid focus:outline-ink">로그아웃</button>
       </form>
     </div>
-    {isAdmin && <a href="/entries/trash" class="mt-1 inline-flex min-h-11 items-center px-3 text-sm text-ink underline underline-offset-4">휴지통</a>}
+    {isAdmin && (
+      <nav aria-label="관리" class="mt-1 flex justify-center">
+        <a href="/entries/trash" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">휴지통</a>
+        <a href="/backup" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">백업</a>
+      </nav>
+    )}
   </header>
 
   <div class="mx-auto max-w-xl">
