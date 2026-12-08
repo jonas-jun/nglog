@@ -1,7 +1,7 @@
 // 사진을 누르면 전체 화면으로 크게 보여 주고 핀치·휠·더블탭으로 더 확대한다.
 // 계산은 image-zoom.ts. 열람자에게는 화면용 사본(1600)만 쓴다 (원본·EXIF는 내보내지 않는다).
 import {
-  clampOffset, fitSize, maxScale, pinchScale, toggleScale, zoomAround,
+  clampOffset, fitSize, imageSize, maxScale, pinchScale, toggleScale, zoomAround,
   type Point, type Size, type ZoomState,
 } from './image-zoom';
 
@@ -21,7 +21,7 @@ function createViewer(): Viewer {
   dialog.setAttribute('aria-label', '사진 크게 보기');
   dialog.innerHTML = `
     <div data-stage class="flex h-full w-full items-center justify-center" style="touch-action:none">
-      <img data-image alt="확대한 사진" draggable="false" class="block max-w-none select-none" style="transform-origin:center;will-change:transform">
+      <img data-image alt="확대한 사진" draggable="false" class="block max-w-none select-none object-contain" style="transform-origin:center;will-change:transform">
     </div>
     <button type="button" data-close aria-label="닫기"
       class="absolute right-2 flex size-11 items-center justify-center rounded-full bg-viewer/60 text-2xl leading-none text-viewer-ink"
@@ -79,7 +79,7 @@ export function initImageViewer() {
     viewer ??= setup(createViewer());
     trigger = button;
     const mySession = ++session;
-    natural = { width: thumb.width || thumb.naturalWidth || 1, height: thumb.height || thumb.naturalHeight || 1 };
+    natural = imageSize(thumb.getAttribute('width'), thumb.getAttribute('height'), thumb.naturalWidth, thumb.naturalHeight);
     // 이미 받은 사본을 먼저 보이고, 큰 사본이 받아지면 바꾼다.
     const full = new URL(button.dataset.src ?? thumb.currentSrc, location.href).href;
     viewer.image.src = thumb.currentSrc || full;

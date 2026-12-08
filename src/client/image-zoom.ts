@@ -8,6 +8,19 @@ export const MIN_SCALE = 1;
 const MAX_SCALE_LIMIT = 4;
 const MIN_MAX_SCALE = 2;
 
+/**
+ * 사진의 실제 크기. `<img>`의 `width`/`height` 속성(화면용 사본의 실제 크기)을 먼저 쓰고,
+ * 없으면 받아진 이미지의 natural 크기를 쓴다. 화면에 그려진 박스 크기(`img.width`)는
+ * 그리드 칸 모양을 따르므로 쓰지 않는다. (#27)
+ */
+export function imageSize(attrWidth: string | null, attrHeight: string | null, naturalWidth: number, naturalHeight: number): Size {
+  const width = Number(attrWidth);
+  const height = Number(attrHeight);
+  if (width > 0 && height > 0) return { width, height };
+  if (naturalWidth > 0 && naturalHeight > 0) return { width: naturalWidth, height: naturalHeight };
+  return { width: 1, height: 1 };
+}
+
 /** 컨테이너 안에 비율을 유지해 꽉 차게 맞춘 크기. */
 export function fitSize(container: Size, image: Size): Size {
   const ratio = Math.min(container.width / image.width, container.height / image.height);
