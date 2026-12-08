@@ -38,7 +38,9 @@ async function webp(source: CanvasImageSource, width: number, height: number, lo
   }
 }
 
-async function readTakenAt(file: File): Promise<string | null> {
+export async function readMediaTakenAt(file: File): Promise<string | null> {
+  const extension = mediaExtension(file.name);
+  if (!extension || mediaKind(extension) !== 'photo' || !file.size || file.size > MAX_MEDIA_BYTES) return null;
   try {
     const { parse } = await import('exifr');
     const metadata = await parse(file, { pick: ['DateTimeOriginal'], reviveValues: false });
@@ -57,7 +59,7 @@ async function decodeImage(url: string) {
   return image;
 }
 
-async function preparePhoto(file: File, extension: MediaExtension): Promise<PreparedMedia> {
+async function preparePhoto(file: File, extension: MediaExtension, knownTakenAt?: string | null): Promise<PreparedMedia> {
   const originalUrl = URL.createObjectURL(file);
   let decodedUrl: string | undefined;
   try {
@@ -76,7 +78,7 @@ async function preparePhoto(file: File, extension: MediaExtension): Promise<Prep
       }
     }
     const { naturalWidth: width, naturalHeight: height } = image;
-    const takenAt = await readTakenAt(file);
+    const takenAt = knownTakenAt === undefined ? await readMediaTakenAt(file) : knownTakenAt;
     const large = await webp(image, width, height, 1600);
     const small = Math.max(width, height) <= 800 ? large : await webp(image, width, height, 800);
     return { file, extension, width, height, takenAt, durationSec: null, previews: [large, small] };
@@ -109,10 +111,10 @@ async function prepareVideo(file: File, extension: MediaExtension): Promise<Prep
   }
 }
 
-export async function prepareMedia(file: File) {
+export async function prepareMedia(file: File, knownTakenAt?: string | null) {
   const extension = mediaExtension(file.name);
   if (!extension) throw new Error('지원하지 않는 파일 형식이에요. HEIC, JPEG, PNG, MOV 또는 MP4 파일을 선택해 주세요.');
   if (!file.size) throw new Error('빈 파일은 올릴 수 없어요.');
   if (file.size > MAX_MEDIA_BYTES) throw new Error('한 파일은 1GB(1,024MiB)까지 올릴 수 있어요.');
-  return mediaKind(extension) === 'photo' ? preparePhoto(file, extension) : prepareVideo(file, extension);
+  return mediaKind(extension) === 'photo' ? preparePhoto(file, extension, knownTakenAt) : prepareVideo(file, extension);
 }

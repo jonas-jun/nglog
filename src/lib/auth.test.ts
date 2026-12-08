@@ -23,6 +23,14 @@ describe('패스코드 인증', () => {
     expect(authenticate('', secrets)).toBeNull();
   });
 
+  it('개발용 짧은 코드는 개발 인증에서만 허용한다', () => {
+    const devSecrets = { ...secrets, FAMILY_PASSCODE_HASH: hash('user'), ADMIN_PASSCODE_HASH: hash('admin') };
+    expect(authenticate('admin', devSecrets, true)).toBe('admin');
+    expect(authenticate('user', devSecrets, true)).toBe('family');
+    expect(authenticate('admin', devSecrets)).toBeNull();
+    expect(authenticate('user', devSecrets)).toBeNull();
+  });
+
   it('시크릿이 누락되거나 형식과 역할 구분이 잘못되면 인증을 설정하지 않는다', () => {
     expect(getAuthSecrets(secrets)).toEqual(secrets);
     expect(getAuthSecrets({})).toBeNull();

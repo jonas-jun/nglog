@@ -1,30 +1,28 @@
 ---
+import type { Media } from '../lib/types';
+import { MAX_ATTACHMENTS } from '../lib/entry-form';
+import AttachmentRow from './AttachmentRow.astro';
+
 interface Props {
-  standalone?: boolean;
+  attachmentIds: string[];
+  mediaById: Map<string, Media>;
 }
-const { standalone = false } = Astro.props;
+const { attachmentIds, mediaById } = Astro.props;
 ---
 
-<div data-uploader class="space-y-3">
-  <label class="block text-sm font-medium">
-    사진 또는 영상
-    <input type="file" accept="image/*,video/*,.heic,.heif,.mov,.m4v" disabled
-      class="mt-2 block min-h-12 w-full min-w-0 rounded-md border border-line bg-surface px-2 py-2 text-base file:mr-2 file:rounded file:border-0 file:bg-sand file:px-3 file:py-1 file:text-ink" />
-  </label>
-  <div class="flex gap-2">
-    <button data-upload type="button" disabled
-      class="min-h-11 grow rounded-md bg-sand px-4 text-sm font-semibold hover:bg-blush disabled:opacity-60">
-      {standalone ? '파일 올리기' : '파일 첨부하기'}
-    </button>
-    <button data-cancel-upload type="button" hidden
-      class="min-h-11 shrink-0 rounded-md px-2 text-sm underline underline-offset-4 disabled:opacity-60">선택 취소</button>
-  </div>
-  <progress hidden class="h-2 w-full appearance-none overflow-hidden rounded-full bg-line [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-apricot [&::-moz-progress-bar]:bg-apricot" max="100" value="0" aria-label="업로드 진행률"></progress>
-  <p role="status" class="flex min-h-5 items-center gap-2 text-sm text-stone">
-    <span data-upload-spinner hidden aria-hidden="true"
-      class="size-4 shrink-0 rounded-full border-2 border-line border-t-stone motion-safe:animate-spin"></span>
-    <span data-upload-status></span>
-  </p>
-  <p data-upload-error role="alert" class="text-sm font-medium text-ink" hidden></p>
-</div>
-<noscript><p class="text-sm text-stone">사진과 영상을 올리려면 JavaScript가 필요해요.</p></noscript>
+<fieldset data-uploader class="space-y-3 border-y border-line py-3">
+  <legend class="pr-2 text-sm font-medium">사진 · 영상 <span class="font-normal text-stone">(선택)</span></legend>
+  <ol data-attachments>
+    {attachmentIds.map((id, position) => <AttachmentRow id={id} media={mediaById.get(id)} position={position} />)}
+  </ol>
+  <template data-attachment-template><AttachmentRow /></template>
+  <input type="file" multiple accept="image/*,video/*,.heic,.heif,.mov,.m4v" hidden />
+  <button type="button" data-pick-attachment disabled
+    class="min-h-11 w-full rounded-md bg-sand px-4 text-sm font-semibold hover:bg-blush disabled:opacity-60">
+    {attachmentIds.length ? '+ 사진 · 영상 추가' : '+ 사진 · 영상 선택'}
+  </button>
+  <p data-attachment-limit hidden class="text-sm text-stone">기록당 최대 {MAX_ATTACHMENTS}개까지 첨부할 수 있어요.</p>
+  <p data-attachment-status role="status" class="text-sm text-stone"></p>
+  <p data-attachment-blocked hidden class="text-sm text-stone">실패한 파일을 다시 시도하거나 빼면 기록을 저장할 수 있어요.</p>
+  <noscript><p class="text-sm text-stone">사진과 영상을 첨부하려면 JavaScript가 필요해요.</p></noscript>
+</fieldset>

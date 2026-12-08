@@ -12,18 +12,31 @@ const dimensions = media && previewDimensions(media.width, media.height, media.k
 ---
 
 <li data-attachment data-kind={media?.kind} class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2">
-  <input type="hidden" name="mediaId" value={id} />
+  <input type="hidden" name="mediaId" value={id} disabled={!id} />
   <img
     class="size-14 shrink-0 rounded-sm bg-sand object-contain"
     src={media && `/media/${media.id}/${media.kind === 'video' ? 'poster' : '800'}`}
     width={dimensions?.width} height={dimensions?.height} alt="" loading="lazy" hidden={!media}
   />
-  <span data-attachment-name class="grow text-sm">
-    {position !== undefined && `${position + 1}. ${media ? (media.kind === 'video' ? '영상' : '사진') : '확인 대기 중인 파일'}`}
-  </span>
+  <div class="min-w-0 grow basis-28 text-sm">
+    <span data-attachment-name>
+      {position !== undefined && `${position + 1}. ${media ? (media.kind === 'video' ? '영상' : '사진') : '확인 대기 중인 파일'}`}
+    </span>
+    <div data-row-state hidden class="mt-1 items-center gap-2 text-stone not-hidden:flex">
+      <span data-row-spinner hidden aria-hidden="true"
+        class="size-4 shrink-0 rounded-full border-2 border-line border-t-stone motion-safe:animate-spin"></span>
+      <span data-row-status role="status"></span>
+      <span data-row-percent aria-hidden="true"></span>
+    </div>
+    <progress data-row-progress hidden class="mt-1 h-1.5 w-full appearance-none rounded-full bg-line [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-apricot [&::-moz-progress-bar]:bg-apricot"
+      max="100" value="0" aria-label="업로드 진행률"></progress>
+  </div>
   <div data-attachment-actions hidden class="gap-1 not-hidden:flex">
-    <button type="button" data-move="up" class="min-h-11 min-w-11 rounded-md bg-sand disabled:opacity-50" aria-label="위로 이동">↑</button>
-    <button type="button" data-move="down" class="min-h-11 min-w-11 rounded-md bg-sand disabled:opacity-50" aria-label="아래로 이동">↓</button>
+    <span data-order class="gap-1 not-hidden:flex">
+      <button type="button" data-move="up" class="min-h-11 min-w-11 rounded-md bg-sand disabled:opacity-50" aria-label="위로 이동">↑</button>
+      <button type="button" data-move="down" class="min-h-11 min-w-11 rounded-md bg-sand disabled:opacity-50" aria-label="아래로 이동">↓</button>
+    </span>
+    <button type="button" data-retry hidden class="min-h-11 rounded-md bg-sand px-3 text-sm">다시 시도</button>
     <button type="button" data-remove class="min-h-11 rounded-md px-2 text-sm underline underline-offset-4">빼기</button>
   </div>
 </li>
