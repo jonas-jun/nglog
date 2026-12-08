@@ -1,6 +1,8 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
+import PageShell from '../../components/PageShell.astro';
+import { fieldClass, primaryButtonClass } from '../../components/ui';
 import { capsuleNewPage } from '../../server/actions/capsule-new-page';
 import { toResponse } from '../../server/actions/page-result';
 import { capsuleLimits } from '../../shared/capsule-form';
@@ -12,13 +14,11 @@ if (result.kind !== 'render') return toResponse(result);
 Astro.response.status = result.status;
 const { id, today, error } = result.state;
 
-const field = 'mt-2 block min-h-12 w-full min-w-0 rounded-md border border-line bg-surface px-3 py-2 text-base';
+const field = fieldClass;
 ---
 
 <Layout title="편지 쓰기">
-  <main class="mx-auto max-w-lg px-5 pt-8 pb-16">
-    <a href="/capsules" class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 타임캡슐</a>
-    <h1 class="mt-2 font-serif text-3xl font-bold">편지 쓰기</h1>
+  <PageShell backHref="/capsules" backLabel="타임캡슐" heading="편지 쓰기">
     <p class="mt-3 font-serif text-lg leading-relaxed text-stone">개봉일이 되면 가족이 함께 읽을 수 있어요.</p>
 
     <form method="post" data-capsule-form class="mt-7 space-y-5">
@@ -39,52 +39,16 @@ const field = 'mt-2 block min-h-12 w-full min-w-0 rounded-md border border-line 
         편지
         <textarea class={`${field} font-serif leading-7`} name="content" maxlength={capsuleLimits.content} rows="8" required></textarea>
       </label>
-      <button type="submit" class="min-h-12 w-full rounded-md bg-blush px-4 text-sm font-semibold hover:bg-sand disabled:opacity-60">
+      <button type="submit" class={primaryButtonClass}>
         편지 보내기
       </button>
       <p role="alert" data-capsule-error hidden={!error} class="rounded-md bg-blush px-4 py-3 text-sm">{error}</p>
     </form>
-  </main>
+  </PageShell>
 </Layout>
 
 <script>
-  const form = document.querySelector<HTMLFormElement>('[data-capsule-form]');
-  const error = form?.querySelector<HTMLElement>('[data-capsule-error]');
-  const button = form?.querySelector<HTMLButtonElement>('button[type=submit]');
-  if (form && error && button) {
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (button.disabled) return;
-      button.disabled = true;
-      error.hidden = true;
+  import { initCapsuleForm } from '../../client/capsule-form-page';
 
-      // 오류가 나면 브라우저 입력만 유지하고 서버는 편지 본문을 돌려보내지 않는다.
-      const body = new URLSearchParams();
-      for (const [key, value] of new FormData(form)) {
-        if (typeof value === 'string') body.append(key, value);
-      }
-      let message = '편지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
-      try {
-        const response = await fetch(form.action, {
-          method: 'POST', headers: { Accept: 'application/json' }, body, redirect: 'manual',
-        });
-        if (response.status === 201) {
-          window.location.assign('/capsules?sent=1');
-          return;
-        }
-        if (response.type === 'opaqueredirect') {
-          message = '로그인이 만료됐어요. 새 탭에서 로그인하고 다시 보내 주세요.';
-        } else if (response.headers.get('Content-Type')?.startsWith('application/json')) {
-          const data: { error?: string } = await response.json();
-          if (data.error) message = data.error;
-        }
-      } catch {
-        message = '연결을 확인한 뒤 편지를 다시 보내 주세요.';
-      } finally {
-        button.disabled = false;
-      }
-      error.textContent = message;
-      error.hidden = false;
-    });
-  }
+  initCapsuleForm();
 </script>

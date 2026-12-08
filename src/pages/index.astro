@@ -112,49 +112,7 @@ const isAdmin = Astro.locals.role === 'admin';
 </Layout>
 
 <script>
-  const timeline = document.querySelector<HTMLElement>('[data-timeline]')!;
-  const chapters = [...timeline.querySelectorAll<HTMLElement>('[data-chapter]')];
-  const noMilestones = timeline.querySelector<HTMLElement>('[data-no-milestones]');
+  import { initTimelineControls } from '../client/timeline-controls';
 
-  // 필터: 전체 / 첫 순간
-  const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
-  filterButtons.forEach((btn) =>
-    btn.addEventListener('click', () => {
-      const onlyMilestones = btn.dataset.filter === 'milestone';
-      filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      for (const chapter of chapters) {
-        const entries = chapter.querySelectorAll<HTMLElement>('[data-entry]');
-        let visible = 0;
-        entries.forEach((entry) => {
-          const show = !onlyMilestones || entry.dataset.milestone === 'true';
-          entry.hidden = !show;
-          if (show) visible++;
-        });
-        chapter.hidden = visible === 0;
-        const month = chapter.id.replace('chapter-', '');
-        const link = document.querySelector<HTMLElement>(`[data-chapter-link="${month}"]`);
-        if (link) link.hidden = visible === 0;
-      }
-      if (noMilestones) noMilestones.hidden = !onlyMilestones || chapters.some((chapter) => !chapter.hidden);
-    }),
-  );
-  const allFilter = document.querySelector<HTMLButtonElement>('[data-filter="all"]');
-  document.querySelectorAll('[data-anniversary-link]').forEach((link) => {
-    link.addEventListener('click', () => {
-      if (allFilter?.getAttribute('aria-pressed') === 'false') allFilter.click();
-    });
-  });
-
-  // 정렬: 최신순 ↔ 과거순 (챕터와 챕터 안 기록을 모두 뒤집는다)
-  const sortButton = document.querySelector<HTMLButtonElement>('[data-sort]');
-  const chapterNav = document.querySelector('[data-chapter-link]')?.parentElement;
-  const reverseChildren = (el: Element | null | undefined) => {
-    if (el) [...el.children].reverse().forEach((child) => el.appendChild(child));
-  };
-  sortButton?.addEventListener('click', () => {
-    [...timeline.querySelectorAll('[data-chapter]')].reverse().forEach((chapter) => timeline.appendChild(chapter));
-    timeline.querySelectorAll('[data-chapter-entries]').forEach(reverseChildren);
-    reverseChildren(chapterNav);
-    sortButton.textContent = sortButton.textContent === '최신순' ? '과거순' : '최신순';
-  });
+  initTimelineControls();
 </script>

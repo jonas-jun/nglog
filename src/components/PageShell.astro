@@ -1,0 +1,16 @@
+---
+// 일기장 밖 화면(편지, 휴지통, 백업 등)의 공통 틀: 본문 폭·여백, 뒤로 가기, 제목.
+interface Props {
+  backHref: string;
+  backLabel: string;
+  /** 없으면 페이지가 직접 제목을 그린다. */
+  heading?: string;
+}
+const { backHref, backLabel, heading } = Astro.props;
+---
+
+<main class="mx-auto max-w-lg px-5 pt-8 pb-16">
+  <a href={backHref} class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← {backLabel}</a>
+  {heading && <h1 class="mt-2 font-serif text-3xl font-bold">{heading}</h1>}
+  <slot />
+</main>

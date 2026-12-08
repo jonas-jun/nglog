@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers';
 import MarkdownBody from '../../components/MarkdownBody.astro';
 import Layout from '../../layouts/Layout.astro';
+import PageShell from '../../components/PageShell.astro';
 import { todayInSeoul } from '../../shared/age';
 import { getOpenedCapsule } from '../../server/capsules';
 import { isUuid } from '../../shared/ids';
@@ -14,8 +15,7 @@ if (!capsule) Astro.response.status = 404;
 ---
 
 <Layout title={capsule?.title ?? '편지를 열 수 없어요'}>
-  <main class="mx-auto max-w-lg px-5 pt-8 pb-16">
-    <a href="/capsules" class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 타임캡슐</a>
+  <PageShell backHref="/capsules" backLabel="타임캡슐">
     {capsule ? (
       <article class="mt-4">
         <p class="text-sm text-stone">
@@ -26,5 +26,5 @@ if (!capsule) Astro.response.status = 404;
         <p class="mt-6 text-right text-sm text-stone">{capsule.senderName}</p>
       </article>
     ) : <h1 class="mt-4 font-serif text-2xl font-bold">편지를 열 수 없어요</h1>}
-  </main>
+  </PageShell>
 </Layout>
