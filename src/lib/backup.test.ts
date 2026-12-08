@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BACKUP_BYTES_HEADER, backupDocuments, type BackupData } from './backup';
 import { readBackupData } from './backup-data';
+import { decryptCapsule, parseCapsuleKey } from './capsule-crypto';
+import { decryptBackup } from '../../scripts/decrypt-capsules.mjs';
 import { backupZip } from './download-backup';
 import { createTestD1 } from './test-d1';
 import type { EntryRow, MediaRow, TimeCapsuleRow } from './types';
@@ -42,18 +44,19 @@ const capsule: TimeCapsuleRow = {
   updated_at: timestamp,
   deleted_at: null,
 };
+const keyHex = 'a'.repeat(64);
+const key = parseCapsuleKey(keyHex)!;
+const rows = { entries: [entry], media: [media], time_capsules: [capsule], settings: [{ key: 'example', value: '설정' }] };
 const data: BackupData = {
-  format_version: 1,
-  entries: [entry],
-  media: [media],
-  time_capsules: [capsule],
-  settings: [{ key: 'example', value: '설정' }],
+  format_version: 2,
+  ...rows,
+  time_capsules: [{ ...capsule, content_encrypted: null }],
 };
 
 function withBackupDb() {
   const { sqlite, db } = createTestD1();
   for (const table of ['entries', 'media', 'time_capsules', 'settings'] as const) {
-    for (const row of data[table]) {
+    for (const row of rows[table]) {
       const columns = Object.keys(row);
       sqlite.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`)
         .run(...Object.values(row));
@@ -68,10 +71,10 @@ describe('백업', () => {
   it('개봉 당일에는 SQL 열 전체와 삭제된 기록 및 첨부를 보존한다', async () => {
     const { sqlite, db } = withBackupDb();
     try {
-      const snapshot = await readBackupData(db, capsule.unlock_date);
-      if (!snapshot) throw new Error('개봉일에 백업을 반환해야 합니다.');
-      expect(snapshot).toEqual(data);
-      const [json, markdown] = Array.from(backupDocuments(snapshot));
+      const result = await readBackupData(db, capsule.unlock_date, key);
+      if (!('data' in result)) throw new Error('개봉일에 백업을 반환해야 합니다.');
+      expect(result.data).toEqual(data);
+      const [json, markdown] = Array.from(backupDocuments(result.data));
       expect(json.name).toBe('entries.json');
       expect(JSON.parse(json.input)).toEqual(data);
       expect(markdown.name).toBe(`entries/${entry.recorded_date}-${entry.id}.md`);
@@ -82,13 +85,57 @@ describe('백업', () => {
     }
   });
 
-  it('서울 기준 개봉 전날에는 잠긴 편지가 포함된 ZIP 생성을 거부한다', async () => {
+  it('서울 기준 개봉 전날에는 잠긴 본문을 암호문으로만 넣는다', async () => {
     const { sqlite, db } = withBackupDb();
     try {
-      expect(await readBackupData(db, '2036-04-26')).toBeNull();
+      const result = await readBackupData(db, '2036-04-26', key);
+      if (!('data' in result)) throw new Error('키가 있으면 백업을 반환해야 합니다.');
+      const [locked] = result.data.time_capsules;
+      expect(locked).toMatchObject({ id: capsule.id, title: capsule.title, content: null });
+      if (!locked.content_encrypted) throw new Error('잠긴 편지는 암호문이 있어야 합니다.');
+
+      // 응답과 ZIP 문서 어디에도 평문 본문이 없다.
+      const documents = Array.from(backupDocuments(result.data)).map(({ input }) => input).join('\n');
+      expect(JSON.stringify(result.data)).not.toContain(capsule.content);
+      expect(documents).not.toContain(capsule.content);
+      expect(documents).toContain('🔒 아직 열리지 않은 편지');
+
+      // 서버 모듈과 복원 스크립트 모두 같은 형식으로 풀 수 있다.
+      expect(await decryptCapsule(key, capsule, locked.content_encrypted)).toBe(capsule.content);
+      const restored = await decryptBackup(result.data, keyHex);
+      expect(restored.time_capsules).toEqual([capsule]);
     } finally {
       sqlite.close();
     }
+  });
+
+  it('암호문은 다른 키나 다른 개봉일로는 풀리지 않는다', async () => {
+    const { sqlite, db } = withBackupDb();
+    try {
+      const result = await readBackupData(db, '2036-04-26', key);
+      if (!('data' in result)) throw new Error('키가 있으면 백업을 반환해야 합니다.');
+      const encrypted = result.data.time_capsules[0].content_encrypted!;
+      await expect(decryptCapsule(parseCapsuleKey('b'.repeat(64))!, capsule, encrypted)).rejects.toThrow();
+      await expect(decryptCapsule(key, { ...capsule, unlock_date: '2026-04-27' }, encrypted)).rejects.toThrow();
+      await expect(decryptBackup(result.data, 'b'.repeat(64))).rejects.toThrow('다른 키');
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('잠긴 편지가 있는데 키가 없으면 백업을 만들지 않는다', async () => {
+    const { sqlite, db } = withBackupDb();
+    try {
+      expect(await readBackupData(db, '2036-04-26', null)).toEqual({ error: 'missing-key' });
+      expect(await readBackupData(db, capsule.unlock_date, null)).toMatchObject({ data: { format_version: 2 } });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('v1 백업은 복원 스크립트가 그대로 돌려준다', async () => {
+    const v1 = { ...rows, format_version: 1 };
+    expect(await decryptBackup(v1, keyHex)).toBe(v1);
   });
 
   it.each([404, 200])('원본을 받지 못하면 대상 파일을 닫지 않고 중단한다 (%s)', async (status) => {

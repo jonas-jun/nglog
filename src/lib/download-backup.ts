@@ -31,11 +31,11 @@ export async function readBackup(signal: AbortSignal): Promise<BackupData> {
   const response = await requestBackup('/api/backup', signal);
   checkSession(response);
   if (response.status === 409) {
-    throw new BackupError('아직 열리지 않은 타임캡슐이 있어요. Cloudflare 관리자 백업으로 보관해 주세요.');
+    throw new BackupError('타임캡슐 백업 키가 설정되지 않아 잠긴 편지를 백업할 수 없어요. 설정 방법은 docs/restore-backup.md를 확인해 주세요.');
   }
   if (!response.ok) throw new BackupError('백업할 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
   const data: BackupData = await response.json();
-  if (data.format_version !== 1) throw new BackupError('백업 형식이 바뀌었어요. 페이지를 새로고침해 주세요.');
+  if (data.format_version !== 2) throw new BackupError('백업 형식이 바뀌었어요. 페이지를 새로고침해 주세요.');
   validateBackupPaths(data);
   return data;
 }
