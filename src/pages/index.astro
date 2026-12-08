@@ -21,7 +21,7 @@ const isAdmin = Astro.locals.role === 'admin';
 
 <Layout>
   <header class="mx-auto max-w-xl px-5 pt-14 text-center">
-    <p class="text-xs tracking-[0.2em] text-stone uppercase">{SITE_SUBTITLE}</p>
+    <p lang="en" class="text-xs tracking-[0.2em] text-stone">{SITE_SUBTITLE}</p>
     <h1 class="mt-3 font-serif text-[28px] font-bold">{SITE_TITLE}</h1>
     <p class="mt-3 text-sm text-stone">오늘 <span class="text-ink tabular-nums">{todayAge}</span></p>
     <div class="mt-5 flex items-center justify-center gap-3">
