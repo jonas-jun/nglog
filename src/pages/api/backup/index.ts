@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { todayInSeoul } from '../../../lib/age';
-import { readBackupData } from '../../../lib/backup-data';
-import { getCapsuleKey } from '../../../lib/capsule-crypto';
+import { todayInSeoul } from '../../../shared/age';
+import { readBackupData } from '../../../server/backup-data';
+import { getCapsuleKey } from '../../../server/capsule-crypto';
 
 export const prerender = false;
 

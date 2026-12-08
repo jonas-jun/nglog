@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Role } from '../lib/auth';
-import { mediaKey, type UploadManifest } from '../lib/media-upload';
-import { manifestKey } from '../lib/r2-upload';
-import { createTestD1 } from '../lib/test-d1';
+import type { Role } from '../server/auth';
+import { mediaKey } from '../shared/media-keys';
+import { type UploadManifest } from '../shared/upload-protocol';
+import { manifestKey } from '../shared/media-keys';
+import { createTestD1 } from './fake-d1';
 import { env } from './cloudflare-workers';
-import { createTestR2 } from './r2';
+import { createTestR2 } from './fake-r2';
 import { GET } from '../pages/media/[id]/[variant]';
 
 // 리팩터링 안전망(#11): 미디어 접근 규칙을 고정한다.

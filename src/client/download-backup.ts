@@ -1,5 +1,5 @@
 import { makeZip } from 'client-zip';
-import { BACKUP_BYTES_HEADER, backupDocuments, backupMediaKey, backupMediaTargets, validateBackupPaths, type BackupData } from './backup';
+import { BACKUP_BYTES_HEADER, backupDocuments, backupMediaKey, backupMediaTargets, validateBackupPaths, type BackupData } from '../shared/backup-format';
 
 export class BackupError extends Error {}
 

@@ -1,10 +1,11 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
-import { todayInSeoul } from '../../lib/age';
-import { capsuleLimits, createCapsule, readCapsuleForm, validateCapsule } from '../../lib/capsules';
-import { readForm } from '../../lib/form-body';
-import { isMediaId } from '../../lib/media-upload';
+import { todayInSeoul } from '../../shared/age';
+import { capsuleLimits, readCapsuleForm, validateCapsule } from '../../shared/capsule-form';
+import { createCapsule } from '../../server/capsules';
+import { readForm } from '../../server/request-body';
+import { isUuid } from '../../shared/ids';
 
 export const prerender = false;
 const today = todayInSeoul();
@@ -16,7 +17,7 @@ if (Astro.request.method === 'POST') {
   const form = await readForm(Astro.request);
   const submittedId = form?.get('capsuleId');
   let status = 400;
-  if (!form || !isMediaId(submittedId)) {
+  if (!form || !isUuid(submittedId)) {
     error = '편지 쓰기 화면을 다시 열고 보내 주세요.';
   } else {
     id = submittedId;

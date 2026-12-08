@@ -1,6 +1,7 @@
-import { earliestTakenDate, fitAttachments, uploadAttachment, type AttachmentState, type AttachmentUpload } from './attachment-uploads';
-import { MAX_ATTACHMENTS } from './entry-form';
-import { mediaExtension, mediaKind, previewDimensions } from './media-upload';
+import { earliestTakenDate } from '../shared/upload-protocol';
+import { fitAttachments, uploadAttachment, type AttachmentState, type AttachmentUpload } from './attachment-queue';
+import { MAX_ATTACHMENTS } from '../shared/entry-form';
+import { mediaExtension, mediaKind, previewDimensions } from '../shared/media-types';
 import { prepareMedia, readMediaTakenAt } from './prepare-media';
 import { sendMedia, type UploadResult } from './send-media';
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { todayInSeoul } from './age';
-import { createCapsule, getOpenedCapsule, listCapsules, readCapsuleForm, validateCapsule } from './capsules';
-import { createTestD1 } from './test-d1';
+import { todayInSeoul } from '../shared/age';
+import { createCapsule, getOpenedCapsule, listCapsules } from './capsules';
+import { readCapsuleForm, validateCapsule } from '../shared/capsule-form';
+import { createTestD1 } from '../test/fake-d1';
 
 const id = '10000000-0000-4000-8000-000000000001';
 const fields = {
@@ -20,12 +21,12 @@ describe('타임캡슐', () => {
       const due = todayInSeoul(new Date('2036-04-26T15:00:00Z'));
 
       expect(await listCapsules(db, before)).toEqual([{
-        id, title: fields.title, sender_name: fields.senderName, unlock_date: fields.unlockDate,
+        id, title: fields.title, senderName: fields.senderName, unlockDate: fields.unlockDate,
         opened: false, daysUntilOpen: 1,
       }]);
       expect(await getOpenedCapsule(db, id, before)).toBeNull();
       expect(await listCapsules(db, due)).toEqual([{
-        id, title: fields.title, sender_name: fields.senderName, unlock_date: fields.unlockDate,
+        id, title: fields.title, senderName: fields.senderName, unlockDate: fields.unlockDate,
         opened: true, daysUntilOpen: 0,
       }]);
       expect(await getOpenedCapsule(db, id, due)).toMatchObject({ content: fields.content });

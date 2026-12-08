@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BACKUP_BYTES_HEADER, backupDocuments, type BackupData } from './backup';
-import { readBackupData } from './backup-data';
-import { decryptCapsule, parseCapsuleKey } from './capsule-crypto';
+import { BACKUP_BYTES_HEADER, backupDocuments, type BackupData } from '../shared/backup-format';
+import { readBackupData } from '../server/backup-data';
+import { decryptCapsule, parseCapsuleKey } from '../server/capsule-crypto';
 import { decryptBackup } from '../../scripts/decrypt-capsules.mjs';
-import { backupZip } from './download-backup';
-import { createTestD1 } from './test-d1';
-import type { EntryRow, MediaRow, TimeCapsuleRow } from './types';
+import { backupZip } from '../client/download-backup';
+import { createTestD1 } from './fake-d1';
+import type { EntryRow, MediaRow, TimeCapsuleRow } from '../shared/types';
 
 const timestamp = '2026-05-01T01:00:00Z';
 const entry: EntryRow = {

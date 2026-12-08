@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // 백업 entries.json(v2)의 잠긴 편지 본문을 복호화해 복원용 JSON을 만든다.
-// 암호 형식은 src/lib/capsule-crypto.ts와 같다. 한쪽을 바꾸면 다른 쪽도 바꾼다.
+// 암호 형식은 src/server/capsule-crypto.ts와 같다. 한쪽을 바꾸면 다른 쪽도 바꾼다.
 //
 // 사용법: node scripts/decrypt-capsules.mjs <entries.json> <키 파일 또는 hex 키> <출력 파일>
 

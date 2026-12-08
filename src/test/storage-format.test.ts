@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { backupMediaKey, backupMediaTargets } from '../lib/backup';
-import { mediaKey, type UploadManifest } from '../lib/media-upload';
-import { manifestKey } from '../lib/r2-upload';
+import { backupMediaKey, backupMediaTargets } from '../shared/backup-format';
+import { mediaKey } from '../shared/media-keys';
+import { type UploadManifest } from '../shared/upload-protocol';
+import { manifestKey } from '../shared/media-keys';
 
 // 리팩터링 안전망(#11): R2 키 구조는 운영 데이터와 백업 ZIP 경로가 의존하므로 바꾸지 않는다.
 

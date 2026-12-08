@@ -1,18 +1,18 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { BACKUP_BYTES_HEADER, backupMediaKey, backupMediaTargets } from '../../../../lib/backup';
-import { isMediaId, isUploadTarget } from '../../../../lib/media-upload';
-import type { MediaRow } from '../../../../lib/types';
+import { BACKUP_BYTES_HEADER, backupMediaKey, backupMediaTargets } from '../../../../shared/backup-format';
+import { isUuid } from '../../../../shared/ids';
+import { isUploadTarget } from '../../../../shared/media-types';
+import { getBackupMedia } from '../../../../server/media';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ params }) => {
   const { id, variant } = params;
-  if (!isMediaId(id) || !isUploadTarget(variant)) return new Response(null, { status: 404 });
+  if (!isUuid(id) || !isUploadTarget(variant)) return new Response(null, { status: 404 });
 
   try {
-    const media = await env.DB.prepare('SELECT id, kind, original_key, bytes FROM media WHERE id = ?')
-      .bind(id).first<Pick<MediaRow, 'id' | 'kind' | 'original_key' | 'bytes'>>();
+    const media = await getBackupMedia(env.DB, id);
     if (!media || !backupMediaTargets(media.kind).includes(variant)) return new Response(null, { status: 404 });
     const object = await env.MEDIA.get(backupMediaKey(media, variant));
     if (!object) return new Response(null, { status: 404 });

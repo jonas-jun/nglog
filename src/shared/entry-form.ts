@@ -1,5 +1,5 @@
 import { isCalendarDate } from './age';
-import { isMediaId } from './media-upload';
+import { isUuid } from './ids';
 
 export const MAX_ATTACHMENTS = 20;
 export const entryLimits = { title: 80, content: 20_000, milestoneLabel: 30, author: 30 };
@@ -29,6 +29,6 @@ export function validateEntry(fields: EntryFields) {
 
 export function readAttachmentIds(form: URLSearchParams) {
   const ids = form.getAll('mediaId');
-  if (ids.length > MAX_ATTACHMENTS || !ids.every(isMediaId) || new Set(ids).size !== ids.length) return null;
+  if (ids.length > MAX_ATTACHMENTS || !ids.every(isUuid) || new Set(ids).size !== ids.length) return null;
   return ids;
 }

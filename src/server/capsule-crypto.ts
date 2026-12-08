@@ -1,18 +1,11 @@
 import { createHash, webcrypto } from 'node:crypto';
+import type { EncryptedContent } from '../shared/backup-format';
 
 // 잠긴 타임캡슐 본문을 백업에 넣기 위한 암호화 (plan.md F-06, F-08).
 // 서버만 키를 알고, 브라우저와 백업 파일에는 암호문만 남는다.
 // 복호화는 scripts/decrypt-capsules.mjs가 같은 형식으로 한다. 형식을 바꾸면 두 곳을 함께 바꾼다.
 
 export const CAPSULE_KEY_PATTERN = /^[0-9a-f]{64}$/;
-
-export interface EncryptedContent {
-  alg: 'AES-256-GCM';
-  /** 어떤 키로 잠갔는지 구분하는 값 (키 SHA-256의 앞 16자). 키 자체는 아니다. */
-  key_id: string;
-  iv: string; // base64
-  ciphertext: string; // base64 (GCM 태그 포함)
-}
 
 export function parseCapsuleKey(value: string | undefined): Buffer | null {
   return value && CAPSULE_KEY_PATTERN.test(value) ? Buffer.from(value, 'hex') : null;

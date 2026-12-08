@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isCleanWebp, MAX_MEDIA_BYTES, mediaKey, parseTakenAt, parseUploadMetadata, PART_BYTES,
-  partCount, previewDimensions, uploadBytes,
-} from './media-upload';
+import { isCleanWebp } from '../server/webp';
+import { MAX_MEDIA_BYTES, previewDimensions } from './media-types';
+import { mediaKey } from './media-keys';
+import { parseTakenAt, parseUploadMetadata, PART_BYTES, partCount, uploadBytes } from './upload-protocol';
 
 const photo = {
   id: '3ebdf34a-5cbc-48a3-8f6a-9855fc9fd019',

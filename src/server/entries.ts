@@ -1,7 +1,9 @@
-import type { EntryFields } from './entry-form';
-import { mediaKey, mediaKind, mediaType, type UploadManifest } from './media-upload';
-import { readManifest } from './r2-upload';
-import type { Entry, EntryRow, Media } from './types';
+import type { EntryFields } from '../shared/entry-form';
+import { mediaKey } from '../shared/media-keys';
+import { mediaKind, mediaType } from '../shared/media-types';
+import { type UploadManifest } from '../shared/upload-protocol';
+import { readManifest } from './r2';
+import type { Entry, EntryRow, Media } from '../shared/types';
 
 const entryFields = 'id, recorded_date, title, content, milestone_label, author';
 const mediaFields = 'id, entry_id, position, kind, width, height';
@@ -113,11 +115,19 @@ export async function updateEntry(db: D1Database, id: string, version: string, f
   return results.at(-1)?.meta.changes === 1;
 }
 
-export async function listTrash(db: D1Database) {
+export interface TrashItem {
+  id: string;
+  recordedDate: string;
+  title: string;
+  /** 복구할 때 버전으로 쓴다. */
+  deletedAt: string;
+}
+
+export async function listTrash(db: D1Database): Promise<TrashItem[]> {
   const { results } = await db.prepare(`SELECT id, recorded_date, title, deleted_at FROM entries
     WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC`)
     .all<Pick<EntryRow, 'id' | 'recorded_date' | 'title'> & { deleted_at: string }>();
-  return results;
+  return results.map((row) => ({ id: row.id, recordedDate: row.recorded_date, title: row.title, deletedAt: row.deleted_at }));
 }
 
 export async function trashEntry(db: D1Database, id: string, version: string) {
