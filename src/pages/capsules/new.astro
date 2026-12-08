@@ -1,0 +1,120 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../../layouts/Layout.astro';
+import { todayInSeoul } from '../../lib/age';
+import { capsuleLimits, createCapsule, readCapsuleForm, validateCapsule } from '../../lib/capsules';
+import { readSameOriginForm } from '../../lib/form-body';
+import { isMediaId } from '../../lib/media-upload';
+
+export const prerender = false;
+const today = todayInSeoul();
+let id: string = crypto.randomUUID();
+let error: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const wantsJson = Astro.request.headers.get('Accept') === 'application/json';
+  const form = await readSameOriginForm(Astro.request, Astro.url);
+  const submittedId = form?.get('capsuleId');
+  let status = 400;
+  if (!form || !isMediaId(submittedId)) {
+    error = '편지 쓰기 화면을 다시 열고 보내 주세요.';
+  } else {
+    id = submittedId;
+    const fields = readCapsuleForm(form);
+    error = validateCapsule(fields, today);
+    status = 422;
+    if (!error) {
+      try {
+        if (await createCapsule(env.DB, id, fields)) {
+          if (wantsJson) return Response.json({ saved: true }, { status: 201 });
+          return Astro.redirect('/capsules?sent=1', 303);
+        }
+        error = '이 화면에서 보낸 편지가 이미 있어요. 타임캡슐 목록에서 확인해 주세요.';
+        status = 409;
+      } catch (cause) {
+        console.error('타임캡슐 저장 실패', { id, error: cause instanceof Error ? cause.name : 'D1' });
+        error = '편지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+        status = 503;
+      }
+    }
+  }
+  if (wantsJson) return Response.json({ error }, { status });
+  Astro.response.status = status;
+}
+
+const field = 'mt-2 block min-h-12 w-full min-w-0 rounded-md border border-line bg-surface px-3 py-2 text-base';
+---
+
+<Layout title="편지 쓰기">
+  <main class="mx-auto max-w-lg px-5 pt-8 pb-16">
+    <a href="/capsules" class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 타임캡슐</a>
+    <h1 class="mt-2 font-serif text-3xl font-bold">편지 쓰기</h1>
+    <p class="mt-3 font-serif text-lg leading-relaxed text-stone">개봉일이 되면 가족이 함께 읽을 수 있어요.</p>
+
+    <form method="post" data-capsule-form class="mt-7 space-y-5">
+      <input type="hidden" name="capsuleId" value={id} />
+      <label class="block text-sm font-medium">
+        작성자
+        <input class={field} name="senderName" placeholder="예 · 외할머니가" maxlength={capsuleLimits.senderName} required />
+      </label>
+      <label class="block text-sm font-medium">
+        제목
+        <input class={`${field} font-serif`} name="title" maxlength={capsuleLimits.title} required />
+      </label>
+      <label class="block text-sm font-medium">
+        개봉일
+        <input class={field} type="date" name="unlockDate" min={today} max="9999-12-31" required />
+      </label>
+      <label class="block text-sm font-medium">
+        편지
+        <textarea class={`${field} font-serif leading-7`} name="content" maxlength={capsuleLimits.content} rows="8" required></textarea>
+      </label>
+      <button type="submit" class="min-h-12 w-full rounded-md bg-blush px-4 text-sm font-semibold hover:bg-sand disabled:opacity-60">
+        편지 보내기
+      </button>
+      <p role="alert" data-capsule-error hidden={!error} class="rounded-md bg-blush px-4 py-3 text-sm">{error}</p>
+    </form>
+  </main>
+</Layout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-capsule-form]');
+  const error = form?.querySelector<HTMLElement>('[data-capsule-error]');
+  const button = form?.querySelector<HTMLButtonElement>('button[type=submit]');
+  if (form && error && button) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      error.hidden = true;
+
+      // 오류가 나면 브라우저 입력만 유지하고 서버는 편지 본문을 돌려보내지 않는다.
+      const body = new URLSearchParams();
+      for (const [key, value] of new FormData(form)) {
+        if (typeof value === 'string') body.append(key, value);
+      }
+      let message = '편지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST', headers: { Accept: 'application/json' }, body, redirect: 'manual',
+        });
+        if (response.status === 201) {
+          window.location.assign('/capsules?sent=1');
+          return;
+        }
+        if (response.type === 'opaqueredirect') {
+          message = '로그인이 만료됐어요. 새 탭에서 로그인하고 다시 보내 주세요.';
+        } else if (response.headers.get('Content-Type')?.startsWith('application/json')) {
+          const data: { error?: string } = await response.json();
+          if (data.error) message = data.error;
+        }
+      } catch {
+        message = '연결을 확인한 뒤 편지를 다시 보내 주세요.';
+      } finally {
+        button.disabled = false;
+      }
+      error.textContent = message;
+      error.hidden = false;
+    });
+  }
+</script>

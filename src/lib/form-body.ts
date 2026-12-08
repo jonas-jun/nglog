@@ -22,3 +22,12 @@ export async function readUrlEncoded(request: Request, maxBytes: number) {
   }
   return new URLSearchParams(form + decoder.decode());
 }
+
+export async function readSameOriginForm(request: Request, url: URL) {
+  if (request.headers.get('Origin') !== url.origin) return null;
+  try {
+    return await readUrlEncoded(request, 256 * 1024);
+  } catch {
+    return null;
+  }
+}

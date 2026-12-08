@@ -1,5 +1,4 @@
 import { isCalendarDate } from './age';
-import { readUrlEncoded } from './form-body';
 import { isMediaId } from './media-upload';
 
 export const MAX_ATTACHMENTS = 20;
@@ -32,13 +31,4 @@ export function readAttachmentIds(form: URLSearchParams) {
   const ids = form.getAll('mediaId');
   if (ids.length > MAX_ATTACHMENTS || !ids.every(isMediaId) || new Set(ids).size !== ids.length) return null;
   return ids;
-}
-
-export async function readEntryPost(request: Request, url: URL) {
-  if (request.headers.get('Origin') !== url.origin) return null;
-  try {
-    return await readUrlEncoded(request, 256 * 1024);
-  } catch {
-    return null;
-  }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chapterTitle, formatKoreanDate, groupByMonth } from './timeline';
+import { anniversariesOn, chapterTitle, formatKoreanDate, groupByMonth } from './timeline';
 import type { Entry } from './types';
 
 const entry = (id: string, recordedDate: string): Entry => ({
@@ -46,5 +46,26 @@ describe('groupByMonth', () => {
 describe('formatKoreanDate', () => {
   it('앞자리 0을 빼고 한국어로', () => {
     expect(formatKoreanDate('2026-09-01')).toBe('2026년 9월 1일');
+  });
+});
+
+describe('anniversariesOn', () => {
+  it('월·일이 같은 과거 기록만 연도별로 최근 것부터 모은다', () => {
+    const earlier = entry('a', '2026-12-08');
+    const recent = entry('b', '2027-12-08');
+    const sameDay = entry('e', '2027-12-08');
+    expect(anniversariesOn([
+      earlier, entry('unrelated', '2027-12-09'), recent, sameDay,
+      entry('today', '2028-12-08'), entry('future', '2029-12-08'),
+    ], '2028-12-08')).toEqual([
+      { yearsAgo: 1, entries: [recent, sameDay] },
+      { yearsAgo: 2, entries: [earlier] },
+    ]);
+  });
+
+  it('윤일 기록은 실제 2월 29일에 보여준다', () => {
+    const leapDay = entry('leap', '2028-02-29');
+    expect(anniversariesOn([leapDay], '2029-02-28')).toEqual([]);
+    expect(anniversariesOn([leapDay], '2032-02-29')).toEqual([{ yearsAgo: 4, entries: [leapDay] }]);
   });
 });

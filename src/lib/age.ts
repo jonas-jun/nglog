@@ -53,6 +53,10 @@ function dayNumber({ y, m, d }: YMD): number {
   return Date.UTC(y, m - 1, d) / 86_400_000;
 }
 
+export function calendarDaysBetween(from: string, to: string): number {
+  return dayNumber(parse(to)) - dayNumber(parse(from));
+}
+
 /** 생일로부터 k번째 월 경계 날짜. */
 function monthBoundary(birth: YMD, k: number): YMD {
   const total = birth.m - 1 + k;

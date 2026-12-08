@@ -5,7 +5,8 @@ import { BIRTH_DATE } from '../../config';
 import Layout from '../../layouts/Layout.astro';
 import { todayInSeoul } from '../../lib/age';
 import { createEntry, getEntry, resolveAttachments, trashEntry, updateEntry } from '../../lib/entries';
-import { entryAuthors, entryLimits, readAttachmentIds, readEntryForm, readEntryPost, validateEntry } from '../../lib/entry-form';
+import { entryAuthors, entryLimits, readAttachmentIds, readEntryForm, validateEntry } from '../../lib/entry-form';
+import { readSameOriginForm } from '../../lib/form-body';
 import { isMediaId } from '../../lib/media-upload';
 
 export const prerender = false;
@@ -32,7 +33,7 @@ let fields = {
 };
 
 if (Astro.request.method === 'POST') {
-  const form = await readEntryPost(Astro.request, Astro.url);
+  const form = await readSameOriginForm(Astro.request, Astro.url);
   if (!form) return new Response(null, { status: 400 });
   const submittedVersion = form.get('version');
   const action = form.get('action');

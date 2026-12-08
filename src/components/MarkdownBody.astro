@@ -1,0 +1,24 @@
+---
+import { renderEntryMarkdown } from '../lib/entry-markdown';
+
+interface Props {
+  content: string;
+  class?: string;
+}
+const { content, class: className } = Astro.props;
+---
+
+<div class:list={['markdown-body font-serif text-[17px] leading-8', className]} set:html={renderEntryMarkdown(content)} />
+
+<style>
+  .markdown-body :global(> * + *) { margin-block-start: 0.75em; }
+  .markdown-body :global(a) { text-decoration: underline; }
+  .markdown-body :global(ul), .markdown-body :global(ol) { padding-inline-start: 1.5em; }
+  .markdown-body :global(ul) { list-style: disc; }
+  .markdown-body :global(ol) { list-style: decimal; }
+  .markdown-body :global(h1), .markdown-body :global(h2), .markdown-body :global(h3),
+  .markdown-body :global(h4), .markdown-body :global(h5), .markdown-body :global(h6) { font-weight: 700; }
+  .markdown-body :global(pre) { overflow-x: auto; }
+  .markdown-body :global(table) { display: block; max-width: 100%; overflow-x: auto; }
+  .markdown-body :global(blockquote) { padding-inline-start: 1em; border-inline-start: 2px solid var(--line); }
+</style>

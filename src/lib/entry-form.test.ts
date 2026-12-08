@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, readEntryPost, validateEntry } from './entry-form';
+import { MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, validateEntry } from './entry-form';
 import { renderEntryMarkdown } from './entry-markdown';
+import { readSameOriginForm } from './form-body';
 
 const valid = { recordedDate: '2028-02-29', title: '첫 걸음', content: '', milestoneLabel: '', author: '엄마' };
 
@@ -33,9 +34,9 @@ describe('기록 입력 검증', () => {
       method: 'POST', headers: { Origin: origin }, body: new URLSearchParams({ content }),
     });
     const content = '가'.repeat(20_000);
-    expect((await readEntryPost(post(url.origin, content), url))?.get('content')).toBe(content);
-    expect(await readEntryPost(post('https://elsewhere.test', content), url)).toBeNull();
-    expect(await readEntryPost(post(url.origin, '가'.repeat(40_000)), url)).toBeNull();
+    expect((await readSameOriginForm(post(url.origin, content), url))?.get('content')).toBe(content);
+    expect(await readSameOriginForm(post('https://elsewhere.test', content), url)).toBeNull();
+    expect(await readSameOriginForm(post(url.origin, '가'.repeat(40_000)), url)).toBeNull();
   });
 });
 
