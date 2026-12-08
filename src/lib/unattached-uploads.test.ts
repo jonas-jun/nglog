@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UploadManifest } from './media-upload';
 import { manifestKey } from './r2-upload';
+import { createTestR2 } from '../test/r2';
 import { createTestD1 } from './test-d1';
 import {
   deleteUnattachedUpload, listUnattachedUploads, oldEnoughUploads, UNATTACHED_MIN_AGE_MS,
@@ -25,37 +26,15 @@ function manifest(id: string, overrides: Partial<UploadManifest> = {}): UploadMa
   };
 }
 
-/** 테스트에 필요한 만큼만 흉내 낸 R2 버킷. */
 function fakeBucket() {
-  const objects = new Map<string, { body: string; uploaded: Date }>();
-  const aborted: string[] = [];
-  const bucket = {
-    async list({ prefix }: { prefix: string }) {
-      const listed = [...objects].filter(([key]) => key.startsWith(prefix)).map(([key, { uploaded }]) => ({ key, uploaded }));
-      return { objects: listed, truncated: false };
-    },
-    async get(key: string) {
-      const object = objects.get(key);
-      return object ? { json: async () => JSON.parse(object.body) } : null;
-    },
-    async head(key: string) {
-      const object = objects.get(key);
-      return object ? { uploaded: object.uploaded } : null;
-    },
-    async delete(keys: string | string[]) {
-      for (const key of [keys].flat()) objects.delete(key);
-    },
-    resumeMultipartUpload(_key: string, uploadId: string) {
-      return { abort: async () => { aborted.push(uploadId); } };
-    },
-  } as unknown as R2Bucket;
+  const r2 = createTestR2();
   function put(upload: UploadManifest, uploaded: Date) {
-    objects.set(manifestKey(upload.id), { body: JSON.stringify(upload), uploaded });
-    objects.set(`originals/2026/11/${upload.id}.jpg`, { body: '', uploaded });
-    objects.set(`display/${upload.id}-1600.webp`, { body: '', uploaded });
-    objects.set(`display/${upload.id}-800.webp`, { body: '', uploaded });
+    r2.put(manifestKey(upload.id), JSON.stringify(upload), { uploaded });
+    for (const key of [`originals/2026/11/${upload.id}.jpg`, `display/${upload.id}-1600.webp`, `display/${upload.id}-800.webp`]) {
+      r2.put(key, '', { uploaded });
+    }
   }
-  return { bucket, objects, aborted, put };
+  return { ...r2, put };
 }
 
 function setup() {
