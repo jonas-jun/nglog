@@ -116,7 +116,9 @@ const isAdmin = Astro.locals.role === 'admin';
 </Layout>
 
 <script>
+  import { initImageViewer } from '../client/image-viewer';
   import { initTimelineControls } from '../client/timeline-controls';
 
   initTimelineControls();
+  initImageViewer();
 </script>

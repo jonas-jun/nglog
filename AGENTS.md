@@ -48,7 +48,7 @@ src/
 
 1. **날짜:** 모든 날짜 계산은 `Asia/Seoul` 기준이다. 날짜는 `YYYY-MM-DD` 문자열로 다루고, `src/shared/age.ts`의 함수(`todayInSeoul`, `ageOn`, `formatAge`)를 쓴다. `new Date()`의 UTC 날짜나 `toISOString().slice(0, 10)`을 쓰지 않는다.
 2. **월령:** 태어난 날이 D+0, 달수도 0부터 센다 (매달 생일 날짜 = `N개월 0일`). 그 달에 생일 날짜가 없으면 말일이 경계다.
-3. **디자인:** 색은 `global.css`의 토큰 유틸리티(`bg-paper`, `text-ink`, `text-stone`, `text-apricot`, `border-line`, `bg-sand`, `bg-blush`, `bg-surface`)만 쓴다. 컴포넌트에 hex 색을 직접 쓰지 않는다. 라이트와 다크 모두에서 확인한다. 과한 그림자·원색·카드 테두리를 피한다.
+3. **디자인:** 색은 `global.css`의 토큰 유틸리티(`bg-paper`, `text-ink`, `text-stone`, `text-apricot`, `border-line`, `bg-sand`, `bg-blush`, `bg-surface`, 사진 뷰어용 `bg-viewer`·`text-viewer-ink`)만 쓴다. 컴포넌트에 hex 색을 직접 쓰지 않는다. 라이트와 다크 모두에서 확인한다. 과한 그림자·원색·카드 테두리를 피한다.
 4. **모바일 우선:** 375px 폭과 카카오톡 인앱 브라우저가 기본 환경이다. 화면 문구는 한국어.
 5. **미디어:** 원본 사진·영상은 절대 변형하지 않는다. 화면용 사본에는 EXIF(GPS)를 남기지 않는다. 이미지는 실제 `width`/`height`로 비율을 지정해 레이아웃 밀림(CLS)을 막는다.
 6. **프라이버시:** 열람자는 로그인 없이 주소만으로 읽는다(2026-12-08 결정). 대신 관리자 경로(`ADMIN_PATHS`)와 관리자 API는 관리자 세션을 확인하고, 기록에서 뺀 첨부·휴지통 기록·기록에 연결되기 전 업로드는 열람자에게 내보내지 않는다. 미디어는 비공개 R2에서 Worker 경로로만 내보낸다. 잠긴 타임캡슐 본문은 응답에 넣지 않는다. 모든 페이지는 noindex.

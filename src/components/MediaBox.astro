@@ -21,8 +21,15 @@ const fitClass = fit === 'contain' ? 'h-full w-full object-contain' : 'h-auto w-
     src={`${url}/original`} poster={`${url}/poster`} preload="none" loading="lazy"
     controls playsinline aria-label="기록 영상"></video>
 ) : (
-  <img class:list={['block bg-sand', fitClass]} width={large.width} height={large.height}
-    src={`${url}/${media.kind === 'video' ? 'poster' : '1600'}`}
-    srcset={media.kind === 'photo' ? srcset : undefined} sizes={sizes}
-    loading="lazy" decoding="async" alt={posterOnly ? '' : '기록 사진'} />
+  media.kind === 'photo' && !posterOnly ? (
+    <button type="button" data-zoomable data-src={`${url}/1600`} aria-label="사진 크게 보기"
+      class:list={['block w-full cursor-zoom-in', fit === 'contain' && 'h-full']}>
+      <img class:list={['block bg-sand', fitClass]} width={large.width} height={large.height}
+        src={`${url}/1600`} srcset={srcset} sizes={sizes} loading="lazy" decoding="async" alt="기록 사진" />
+    </button>
+  ) : (
+    <img class:list={['block bg-sand', fitClass]} width={large.width} height={large.height}
+      src={`${url}/${media.kind === 'video' ? 'poster' : '1600'}`}
+      srcset={media.kind === 'photo' ? srcset : undefined} sizes={sizes} loading="lazy" decoding="async" alt={posterOnly ? '' : '기록 사진'} />
+  )
 )}
