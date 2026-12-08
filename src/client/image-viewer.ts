@@ -46,7 +46,7 @@ export function initImageViewer() {
   let state: ZoomState = { scale: 1, offset: { x: 0, y: 0 } };
   const pointers = new Map<number, Point>();
   let pinch: { distance: number; scale: number; mid: Point } | null = null;
-  let tap: { x: number; y: number; time: number; moved: boolean } | null = null;
+  let tap: { x: number; y: number; time: number; moved: boolean; onImage: boolean } | null = null;
   let lastTap: { x: number; y: number; time: number } | null = null;
 
   const isOpen = () => !!viewer?.dialog.open;
@@ -125,7 +125,7 @@ export function initImageViewer() {
       stage.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pointers.size === 1) {
-        tap = { x: event.clientX, y: event.clientY, time: Date.now(), moved: false };
+        tap = { x: event.clientX, y: event.clientY, time: Date.now(), moved: false, onImage: event.target === image };
       } else if (pointers.size === 2) {
         tap = null;
         const [a, b] = [...pointers.values()];
@@ -174,8 +174,8 @@ export function initImageViewer() {
         apply();
       } else {
         lastTap = { x: event.clientX, y: event.clientY, time: now };
-        // 1배일 때 사진 바깥(배경)을 탭하면 닫는다.
-        if (state.scale === 1 && event.target !== image) requestClose();
+        // 1배일 때 사진 바깥(배경)을 탭하면 닫는다. (포인터 캡처 때문에 up의 target은 항상 stage라서 down의 target으로 본다)
+        if (state.scale === 1 && !tap.onImage) requestClose();
       }
       tap = null;
     };
