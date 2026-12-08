@@ -20,21 +20,33 @@ Astro 7 (서버 렌더링) + `@astrojs/cloudflare` · Tailwind v4 · Cloudflare 
 
 ```
 src/
-├── config.ts          사이트 제목, 생년월일
-├── lib/               순수 로직 (age.ts 월령 계산, timeline.ts 챕터 묶기, types.ts 데이터 모델)
-├── components/        Astro 컴포넌트
+├── config.ts          사이트 제목, 생년월일(BIRTH_DATE 검증)
+├── middleware.ts      모든 요청의 로그인·관리자·출처 검사 (server/access-policy.ts)
+├── shared/            서버·브라우저 공용 순수 코드
+│                      age(월령), timeline, types, entry-form, capsule-form, ids(isUuid),
+│                      media-types, media-keys(R2 키 구조), upload-protocol, backup-format
+├── server/            D1·R2·인증 (브라우저로 보내지 않는 코드)
+│   ├── actions/       페이지 처리 함수 (entry-page, trash-page, capsule-new-page, login-page, unattached-page)
+│   └── …              entries, capsules, media, uploads, r2, backup-data, capsule-crypto, auth, request-body
+├── client/            브라우저 전용 (업로더, 사본 만들기, 백업 다운로드, *-page.ts 화면 스크립트)
+├── components/        Astro 컴포넌트 (PageShell, Notice, ui.ts 폼 클래스 등)
 ├── layouts/           공통 HTML 껍데기 (noindex 메타 포함)
-├── pages/             라우트
-└── styles/global.css  디자인 토큰 (라이트/다크)
+├── pages/             라우트. 처리는 server/actions, 스크립트는 client로 넘기고 화면만 그린다
+├── styles/global.css  디자인 토큰 (라이트/다크)
+└── test/              테스트 도구(fake-d1, fake-r2, cloudflare-workers)와 여러 영역에 걸친 테스트
 ```
 
-- 로직은 `src/lib`에 순수 함수로 두고 테스트한다. 컴포넌트에 계산을 넣지 않는다.
-- 클라이언트 JS는 꼭 필요한 곳만 Astro `<script>`로 둔다. UI 프레임워크(React 등)는 정말 필요할 때만 도입한다.
+- **폴더 경계:** `shared`는 `server`·`client`·`cloudflare:`·`node:`를 import하지 않는다. `client`와 페이지의 `<script>`는 `server`를 import하지 않는다. (`src/test/import-boundaries.test.ts`가 검사)
+- 로직은 `shared`(순수) 또는 `server/actions`(요청 처리)에 두고 테스트한다. 페이지·컴포넌트에 계산이나 SQL을 넣지 않는다.
+- **권한·출처 검사는 미들웨어에서만 한다.** 새 관리자 전용 경로를 만들면 `server/access-policy.ts`의 `ADMIN_PATHS`에 추가하고 테스트 표에 한 줄 넣는다. 페이지에서 따로 검사하지 않는다.
+- 요청 본문은 `server/request-body.ts`의 `readForm` / `readJsonObject`로 읽는다(크기 제한 포함).
+- 클라이언트 JS는 꼭 필요한 곳만 `src/client/*`에 두고 페이지 `<script>`에서 init 함수를 호출한다. UI 프레임워크(React 등)는 정말 필요할 때만 도입한다.
+- 테스트 파일을 `src/pages` 안에 두지 않는다 (Astro가 라우트로 만든다).
 - Astro 문서: https://docs.astro.build
 
 ## 반드시 지킬 규칙
 
-1. **날짜:** 모든 날짜 계산은 `Asia/Seoul` 기준이다. 날짜는 `YYYY-MM-DD` 문자열로 다루고, `src/lib/age.ts`의 함수(`todayInSeoul`, `ageOn`, `formatAge`)를 쓴다. `new Date()`의 UTC 날짜나 `toISOString().slice(0, 10)`을 쓰지 않는다.
+1. **날짜:** 모든 날짜 계산은 `Asia/Seoul` 기준이다. 날짜는 `YYYY-MM-DD` 문자열로 다루고, `src/shared/age.ts`의 함수(`todayInSeoul`, `ageOn`, `formatAge`)를 쓴다. `new Date()`의 UTC 날짜나 `toISOString().slice(0, 10)`을 쓰지 않는다.
 2. **월령:** 태어난 날이 D+0, 달수도 0부터 센다 (매달 생일 날짜 = `N개월 0일`). 그 달에 생일 날짜가 없으면 말일이 경계다.
 3. **디자인:** 색은 `global.css`의 토큰 유틸리티(`bg-paper`, `text-ink`, `text-stone`, `text-apricot`, `border-line`, `bg-sand`, `bg-blush`, `bg-surface`)만 쓴다. 컴포넌트에 hex 색을 직접 쓰지 않는다. 라이트와 다크 모두에서 확인한다. 과한 그림자·원색·카드 테두리를 피한다.
 4. **모바일 우선:** 375px 폭과 카카오톡 인앱 브라우저가 기본 환경이다. 화면 문구는 한국어.

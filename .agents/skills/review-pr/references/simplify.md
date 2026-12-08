@@ -4,7 +4,7 @@
 
 ## 찾을 것
 
-- 같은 로직이 두 곳 이상에 있음 → `src/lib` 함수로 추출 (특히 날짜 포맷, 월령 표기)
+- 같은 로직이 두 곳 이상에 있음 → `src/shared`(순수) 또는 `src/server` 함수로 추출 (특히 날짜 포맷, 월령 표기)
 - 이미 있는 유틸(`formatAge`, `formatKoreanDate`, `groupByMonth`)을 다시 구현함
 - 한 번만 쓰는 추상화, 쓰이지 않는 export·props·클래스
 - 깊은 중첩, 긴 삼항 연산 체인
