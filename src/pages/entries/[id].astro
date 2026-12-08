@@ -5,7 +5,8 @@ import { BIRTH_DATE } from '../../config';
 import Layout from '../../layouts/Layout.astro';
 import { todayInSeoul } from '../../lib/age';
 import { createEntry, getEntry, resolveAttachments, trashEntry, updateEntry } from '../../lib/entries';
-import { entryAuthors, entryLimits, readAttachmentIds, readEntryForm, validateEntry } from '../../lib/entry-form';
+import { earliestTakenDate } from '../../lib/attachment-uploads';
+import { entryAuthors, entryLimits, MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, validateEntry } from '../../lib/entry-form';
 import { readSameOriginForm } from '../../lib/form-body';
 import { isMediaId } from '../../lib/media-upload';
 
@@ -81,15 +82,18 @@ if (Astro.request.method === 'POST') {
     Astro.response.status = 503;
   }
 } else {
-  const seed = Astro.url.searchParams.get('media');
-  if (isNew && isMediaId(seed)) {
-    const [attachment] = await resolveAttachments(env.DB, env.MEDIA, [seed], []);
-    if (attachment) {
-      media = [attachment.media];
-      fields.recordedDate = attachment.manifest?.recordedDate ?? fields.recordedDate;
-    } else {
-      error = '연결할 수 없는 파일이에요.';
-    }
+  // "연결 안 된 파일"(/entries/unattached)에서 고른 파일로 새 기록을 시작한다.
+  const requested = [...new Set(Astro.url.searchParams.getAll('media').filter(isMediaId))];
+  if (isNew && requested.length) {
+    const seeds = requested.slice(0, MAX_ATTACHMENTS);
+    const resolved = await resolveAttachments(env.DB, env.MEDIA, seeds, []);
+    const attachments = resolved.filter((attachment) => attachment !== null);
+    media = attachments.map(({ media: file }, position) => ({ ...file, position }));
+    const manifests = attachments.flatMap(({ manifest }) => manifest ? [manifest] : []);
+    fields.recordedDate = earliestTakenDate(manifests.map(({ takenAt }) => takenAt))
+      ?? manifests[0]?.recordedDate ?? fields.recordedDate;
+    if (attachments.length < seeds.length) error = '이미 다른 기록에 연결됐거나 업로드가 끝나지 않은 파일은 빼고 열었어요.';
+    else if (requested.length > seeds.length) error = `한 기록에는 ${MAX_ATTACHMENTS}개까지 첨부할 수 있어서 앞의 ${MAX_ATTACHMENTS}개만 열었어요.`;
   }
 }
 
