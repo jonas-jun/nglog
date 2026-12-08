@@ -24,7 +24,13 @@
 
 **데이터**
 - [ ] 삭제가 `deleted_at` 소프트 삭제인가? 조회 쿼리가 삭제된 행을 제외하는가?
-- [ ] 스키마를 바꿨다면 마이그레이션 파일, `src/lib/types.ts`, 백업 내보내기 형식이 함께 바뀌었는가?
+- [ ] 스키마를 바꿨다면 마이그레이션 파일, `src/shared/types.ts`, 백업 내보내기 형식(`src/shared/backup-format.ts`)이 함께 바뀌었는가?
+
+**구조·권한**
+- [ ] 새 관리자 전용 경로가 `src/server/access-policy.ts`의 `ADMIN_PATHS`와 테스트 표에 추가됐는가? 페이지에서 따로 권한·출처를 검사하지 않는가?
+- [ ] 요청 본문을 `readForm` / `readJsonObject`로 읽는가? (크기 제한 없는 `request.text()`/`formData()` 금지)
+- [ ] 페이지 frontmatter에 SQL·처리 로직이 있지 않고 `src/server/actions`에 있는가? 그 함수에 테스트가 있는가?
+- [ ] `shared`·`client`·페이지 `<script>`가 `server`를 import하지 않는가? (`npm test`의 import-boundaries가 잡는다)
 
 **의존성**
 - [ ] 새 패키지가 꼭 필요한가? 기존 코드나 웹 표준으로 대체할 수 없는가?

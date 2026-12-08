@@ -23,7 +23,7 @@ description: Review the current branch's changes (or a given PR) before opening 
 |---|---|---|
 | 프로젝트 규칙 + 버그 | `references/code.md` | **항상** |
 | 조용한 실패 | `references/errors.md` | try/catch, fallback, `?.`, 네트워크·업로드·DB 코드가 바뀌었을 때 |
-| 테스트 | `references/tests.md` | `src/lib` 로직이나 테스트가 바뀌었을 때 |
+| 테스트 | `references/tests.md` | `src/shared`·`src/server` 로직이나 테스트가 바뀌었을 때 |
 | 주석 | `references/comments.md` | 주석·문서가 추가되거나 바뀌었을 때 |
 | 타입 | `references/types.md` | 타입·인터페이스·DB 스키마가 바뀌었을 때 |
 | 다듬기 | `references/simplify.md` | 위 검토를 통과한 뒤 마지막에 |
