@@ -1,8 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { isCalendarDate } from './shared/age';
 
-export const SITE_TITLE = '나경이의 첫 순간들';
-export const SITE_SUBTITLE = "Nagyeong's First Moments";
+export const SITE_TITLE = '나경이랑';
+export const SITE_SUBTITLE = 'Days with Kiana';
 
 /** 생년월일(서울 기준). 모든 월령 계산의 기준이라 잘못되면 원인이 분명한 오류로 바로 멈춘다. */
 export const BIRTH_DATE = readBirthDate(env.BIRTH_DATE);
