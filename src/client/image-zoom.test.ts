@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampOffset, clampScale, fitSize, maxScale, pinchScale, toggleScale, zoomAround } from './image-zoom';
+import { clampOffset, clampScale, fitSize, imageSize, maxScale, pinchScale, toggleScale, zoomAround } from './image-zoom';
 
 const container = { width: 400, height: 800 };
 
@@ -76,5 +76,18 @@ describe('toggleScale', () => {
     expect(toggleScale(2.5, 4)).toBe(1);
     expect(toggleScale(1, 4)).toBe(2);
     expect(toggleScale(1, 1.5)).toBe(1.5);
+  });
+});
+
+describe('imageSize', () => {
+  it('width/height 속성을 먼저 쓴다 (그려진 박스 크기가 아님)', () => {
+    expect(imageSize('1600', '1200', 800, 600)).toEqual({ width: 1600, height: 1200 });
+  });
+  it('속성이 없거나 잘못되면 natural 크기를 쓴다', () => {
+    expect(imageSize(null, null, 800, 1067)).toEqual({ width: 800, height: 1067 });
+    expect(imageSize('0', 'abc', 800, 1067)).toEqual({ width: 800, height: 1067 });
+  });
+  it('아무 정보도 없으면 1×1', () => {
+    expect(imageSize(null, null, 0, 0)).toEqual({ width: 1, height: 1 });
   });
 });
