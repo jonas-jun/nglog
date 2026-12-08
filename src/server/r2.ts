@@ -21,8 +21,10 @@ export function r2Uploader(env: Cloudflare.Env, origin: string) {
   };
 }
 
+export type R2Uploader = NonNullable<ReturnType<typeof r2Uploader>>;
+
 export async function presignUpload(
-  uploader: NonNullable<ReturnType<typeof r2Uploader>>,
+  uploader: R2Uploader,
   upload: UploadManifest,
   target: UploadTarget,
   bytes: number,
