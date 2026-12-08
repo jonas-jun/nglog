@@ -26,9 +26,9 @@ export function getAuthSecrets(env: Partial<AuthSecrets>): AuthSecrets | null {
   return { FAMILY_PASSCODE_HASH, ADMIN_PASSCODE_HASH, SESSION_SIGNING_KEY };
 }
 
-export function authenticate(passcode: string, secrets: AuthSecrets): Role | null {
+export function authenticate(passcode: string, secrets: AuthSecrets, dev = false): Role | null {
   const code = passcode.trim();
-  if (!passcodePattern.test(code)) return null;
+  if (!passcodePattern.test(code) && !(dev && (code === 'admin' || code === 'user'))) return null;
 
   const hash = createHash('sha256').update(code).digest();
   const family = timingSafeEqual(hash, Buffer.from(secrets.FAMILY_PASSCODE_HASH, 'hex'));

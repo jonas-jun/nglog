@@ -1,13 +1,14 @@
 import { env } from 'cloudflare:workers';
 import { defineMiddleware } from 'astro:middleware';
-import { getAuthSecrets, readSession } from './lib/auth';
+import { readSession } from './lib/auth';
+import { getRequestAuthSecrets } from './lib/request-auth';
 import { sessionCookie } from './lib/session-cookie';
 
 export const onRequest = defineMiddleware((context, next) => {
   const { cookies, locals, url } = context;
   const { name } = sessionCookie(url);
   const token = cookies.get(name)?.value;
-  const secrets = token ? getAuthSecrets(env) : null;
+  const secrets = token ? getRequestAuthSecrets(env) : null;
 
   locals.role = token && secrets ? readSession(token, secrets) : null;
 

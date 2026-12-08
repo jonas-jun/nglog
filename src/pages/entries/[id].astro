@@ -1,12 +1,11 @@
 ---
 import { env } from 'cloudflare:workers';
-import AttachmentRow from '../../components/AttachmentRow.astro';
 import MediaUploader from '../../components/MediaUploader.astro';
 import { BIRTH_DATE } from '../../config';
 import Layout from '../../layouts/Layout.astro';
 import { todayInSeoul } from '../../lib/age';
 import { createEntry, getEntry, resolveAttachments, trashEntry, updateEntry } from '../../lib/entries';
-import { entryAuthors, entryLimits, MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, readEntryPost, validateEntry } from '../../lib/entry-form';
+import { entryAuthors, entryLimits, readAttachmentIds, readEntryForm, readEntryPost, validateEntry } from '../../lib/entry-form';
 import { isMediaId } from '../../lib/media-upload';
 
 export const prerender = false;
@@ -110,10 +109,12 @@ const back = saved ? `/#entry-${saved.entry.id}` : '/';
     {stale && <a href={`/entries/${id}`} target="_blank" rel="noopener"
       class="mt-2 inline-flex min-h-11 items-center text-sm underline underline-offset-4">최신 기록을 새 창에서 열기</a>}
     <form method="post" id="entry-form" data-birth-date={BIRTH_DATE}
+      data-focus-title={isNew ? 'yes' : 'no'}
       data-suggest-date={isNew && Astro.request.method === 'GET' && attachmentIds.length === 0 ? 'yes' : 'no'}
       class="mt-8 space-y-5">
       <input type="hidden" name="entryId" value={id} />
       <input type="hidden" name="version" value={version} />
+      <MediaUploader attachmentIds={attachmentIds} mediaById={mediaById} />
       <label class={label}>
         날짜
         <input type="date" name="recordedDate" value={fields.recordedDate} required class={field} />
@@ -139,16 +140,6 @@ const back = saved ? `/#entry-${saved.entry.id}` : '/';
       </label>
       <datalist id="entry-authors">{entryAuthors.map((author) => <option value={author} />)}</datalist>
 
-      <fieldset class="space-y-3 border-t border-line pt-4">
-        <legend class="pr-2 text-sm font-medium">첨부 파일</legend>
-        <ol data-attachments>
-          {attachmentIds.map((attachmentId, position) => <AttachmentRow id={attachmentId} media={mediaById.get(attachmentId)} position={position} />)}
-        </ol>
-        <template data-attachment-template><AttachmentRow /></template>
-        <p data-attachment-status role="status" class="text-sm text-stone"></p>
-        <p data-attachment-limit hidden class="text-sm text-stone">이 기록에 파일 {MAX_ATTACHMENTS}개를 첨부했어요.</p>
-        <MediaUploader />
-      </fieldset>
       <button type="submit" name="action" value="save" disabled={stale}
         class="min-h-12 w-full rounded-md bg-blush px-4 text-sm font-semibold hover:bg-sand disabled:opacity-60">
         {isNew ? '기록 저장' : '수정 저장'}
@@ -169,102 +160,39 @@ const back = saved ? `/#entry-${saved.entry.id}` : '/';
 
 <script>
   import { ageOn, formatAge, isCalendarDate } from '../../lib/age';
-  import { MAX_ATTACHMENTS } from '../../lib/entry-form';
-  import { previewDimensions } from '../../lib/media-upload';
   import { initMediaUploader } from '../../lib/media-uploader';
 
   const form = document.querySelector<HTMLFormElement>('#entry-form')!;
   const date = form.querySelector<HTMLInputElement>('input[type=date]')!;
   const preview = form.querySelector<HTMLElement>('[data-age-preview]')!;
-  const list = form.querySelector<HTMLOListElement>('[data-attachments]')!;
-  const template = form.querySelector<HTMLTemplateElement>('[data-attachment-template]')!;
   const uploader = form.querySelector<HTMLElement>('[data-uploader]')!;
-  const status = form.querySelector<HTMLElement>('[data-attachment-status]')!;
-  const limit = form.querySelector<HTMLElement>('[data-attachment-limit]')!;
   const save = form.querySelector<HTMLButtonElement>('button[value=save]')!;
-  let suggestDate = form.dataset.suggestDate === 'yes';
-  let pending = false;
-  const stale = save.disabled;
+  let autoDate = form.dataset.suggestDate === 'yes';
 
   function updateAge() {
     preview.textContent = isCalendarDate(date.value) ? formatAge(ageOn(form.dataset.birthDate!, date.value)) : '';
   }
-  date.addEventListener('input', () => {
-    suggestDate = false;
+  function editDate() {
+    autoDate = false;
     updateAge();
-  });
+  }
+  date.addEventListener('input', editDate);
+  date.addEventListener('change', editDate);
   updateAge();
 
-  function updateAttachments() {
-    [...list.querySelectorAll<HTMLLIElement>('[data-attachment]')].forEach((row, index, rows) => {
-      const name = row.querySelector<HTMLElement>('[data-attachment-name]')!;
-      const type = row.dataset.kind === 'video' ? '영상' : row.dataset.kind === 'photo' ? '사진' : '확인 대기 중인 파일';
-      name.textContent = `${index + 1}. ${type}`;
-      row.querySelector<HTMLElement>('[data-attachment-actions]')!.hidden = false;
-      const up = row.querySelector<HTMLButtonElement>('[data-move=up]')!;
-      const down = row.querySelector<HTMLButtonElement>('[data-move=down]')!;
-      const remove = row.querySelector<HTMLButtonElement>('[data-remove]')!;
-      up.disabled = index === 0;
-      down.disabled = index === rows.length - 1;
-      up.setAttribute('aria-label', `${index + 1}번째 ${type} 위로 이동`);
-      down.setAttribute('aria-label', `${index + 1}번째 ${type} 아래로 이동`);
-      remove.setAttribute('aria-label', `${index + 1}번째 ${type} 빼기`);
-    });
-    limit.hidden = list.children.length < MAX_ATTACHMENTS;
-    uploader.hidden = !limit.hidden;
-  }
-
-  list.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
-    const row = button?.closest<HTMLLIElement>('[data-attachment]');
-    if (!button || !row) return;
-    if (button.hasAttribute('data-remove')) {
-      const neighbor = row.nextElementSibling ?? row.previousElementSibling;
-      row.remove();
-      updateAttachments();
-      (neighbor?.querySelector<HTMLButtonElement>('[data-remove]') ?? uploader.querySelector('input'))?.focus();
-      status.textContent = `첨부 파일을 뺐어요. 남은 파일 ${list.children.length}개.`;
-    } else {
-      if (button.dataset.move === 'up' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
-      if (button.dataset.move === 'down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
-      updateAttachments();
-      const otherMove = button.dataset.move === 'up' ? 'down' : 'up';
-      (button.disabled ? row.querySelector<HTMLButtonElement>(`[data-move=${otherMove}]`) : button)?.focus();
-      status.textContent = `첨부 파일을 ${[...list.children].indexOf(row) + 1}번째로 옮겼어요.`;
-    }
-  });
-
-  if (!stale) {
-    updateAttachments();
+  if (!save.disabled) {
     initMediaUploader(uploader, {
       date,
+      title: form.querySelector<HTMLInputElement>('input[name=title]')!,
+      save,
+      canSuggestDate: () => autoDate,
       suggestDate(value) {
-        if (suggestDate && list.children.length === 0) {
-          date.value = value;
-          updateAge();
-        }
+        date.value = value;
+        updateAge();
       },
-      setPending(value) { pending = save.disabled = value; },
-      onComplete(media) {
-        suggestDate = false;
-        const row = template.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
-        row.dataset.kind = media.kind;
-        row.querySelector<HTMLInputElement>('input')!.value = media.id;
-        const image = row.querySelector('img')!;
-        const dimensions = previewDimensions(media.width, media.height, media.kind === 'photo' ? 800 : 1600);
-        image.width = dimensions.width;
-        image.height = dimensions.height;
-        image.src = `/media/${media.id}/${media.kind === 'video' ? 'poster' : '800'}`;
-        image.hidden = false;
-        list.appendChild(row);
-        updateAttachments();
-      },
+      focusTitle: form.dataset.focusTitle === 'yes',
     });
   } else {
-    uploader.hidden = true;
+    form.addEventListener('submit', (event) => event.preventDefault());
   }
-
-  form.addEventListener('submit', (event) => {
-    if (pending || stale) event.preventDefault();
-  });
 </script>

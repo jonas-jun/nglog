@@ -1,15 +1,16 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
-import { authenticate, createSession, getAuthSecrets, SESSION_MAX_AGE } from '../lib/auth';
+import { authenticate, createSession, SESSION_MAX_AGE } from '../lib/auth';
 import { readPasscode } from '../lib/login';
+import { getRequestAuthSecrets } from '../lib/request-auth';
 import { sessionCookie } from '../lib/session-cookie';
 
 export const prerender = false;
 
 let error = '';
 if (Astro.request.method === 'POST') {
-  const secrets = getAuthSecrets(env);
+  const secrets = getRequestAuthSecrets(env);
   if (Astro.request.headers.get('Origin') !== Astro.url.origin) {
     Astro.response.status = 403;
     error = '접속 페이지를 다시 열고 시도해 주세요.';
@@ -26,7 +27,7 @@ if (Astro.request.method === 'POST') {
       error = '로그인 시도가 너무 많아요. 1분 뒤 다시 시도해 주세요.';
     } else {
       const passcode = await readPasscode(Astro.request);
-      const role = passcode === null ? null : authenticate(passcode, secrets);
+      const role = passcode === null ? null : authenticate(passcode, secrets, import.meta.env.DEV);
       if (role) {
         const { name, options } = sessionCookie(Astro.url);
         Astro.cookies.set(name, createSession(role, secrets), { ...options, maxAge: SESSION_MAX_AGE });
