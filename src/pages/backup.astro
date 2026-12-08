@@ -2,7 +2,6 @@
 import Layout from '../layouts/Layout.astro';
 
 export const prerender = false;
-if (Astro.locals.role !== 'admin') return new Response(null, { status: 403 });
 ---
 
 <Layout title="백업">

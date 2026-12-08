@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import { todayInSeoul } from '../../lib/age';
 import { capsuleLimits, createCapsule, readCapsuleForm, validateCapsule } from '../../lib/capsules';
-import { readSameOriginForm } from '../../lib/form-body';
+import { readForm } from '../../lib/form-body';
 import { isMediaId } from '../../lib/media-upload';
 
 export const prerender = false;
@@ -13,7 +13,7 @@ let error: string | null = null;
 
 if (Astro.request.method === 'POST') {
   const wantsJson = Astro.request.headers.get('Accept') === 'application/json';
-  const form = await readSameOriginForm(Astro.request, Astro.url);
+  const form = await readForm(Astro.request);
   const submittedId = form?.get('capsuleId');
   let status = 400;
   if (!form || !isMediaId(submittedId)) {

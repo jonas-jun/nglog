@@ -6,9 +6,7 @@ import { getCapsuleKey } from '../../../lib/capsule-crypto';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ locals }) => {
-  if (locals.role !== 'admin') return new Response(null, { status: 403 });
-
+export const GET: APIRoute = async () => {
   try {
     const result = await readBackupData(env.DB, todayInSeoul(), getCapsuleKey(env));
     if ('error' in result) {

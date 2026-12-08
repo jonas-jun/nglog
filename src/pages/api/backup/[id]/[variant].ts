@@ -6,8 +6,7 @@ import type { MediaRow } from '../../../../lib/types';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ locals, params }) => {
-  if (locals.role !== 'admin') return new Response(null, { status: 403 });
+export const GET: APIRoute = async ({ params }) => {
   const { id, variant } = params;
   if (!isMediaId(id) || !isUploadTarget(variant)) return new Response(null, { status: 404 });
 

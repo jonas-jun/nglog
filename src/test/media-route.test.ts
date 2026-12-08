@@ -61,10 +61,6 @@ async function status(role: Role | null, id: string, variant: string, headers: R
 }
 
 describe('미디어 경로', () => {
-  it('로그인하지 않으면 401', async () => {
-    expect(await status(null, ids.photo, '800')).toBe(401);
-  });
-
   it('사진은 화면용 사본만, 영상은 원본과 대표 사진만 준다', async () => {
     expect(await status('family', ids.photo, '800')).toBe(200);
     expect(await status('family', ids.photo, '1600')).toBe(200);

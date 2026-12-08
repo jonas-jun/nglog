@@ -1,20 +1,19 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
-import { readSameOriginForm } from '../../lib/form-body';
+import { readForm } from '../../lib/form-body';
 import { isMediaId, previewDimensions } from '../../lib/media-upload';
 import { formatKoreanDate } from '../../lib/timeline';
 import { deleteUnattachedUpload, listUnattachedUploads, type DeleteResult } from '../../lib/unattached-uploads';
 
 // 기록에 연결되지 않은 업로드 정리 (#13). 자동으로 지우지 않고 관리자가 직접 고른다.
 export const prerender = false;
-if (Astro.locals.role !== 'admin') return new Response(null, { status: 403 });
 
 let notice: string | null = null;
 let error: string | null = null;
 
 if (Astro.request.method === 'POST') {
-  const form = await readSameOriginForm(Astro.request, Astro.url);
+  const form = await readForm(Astro.request);
   if (!form || form.get('action') !== 'delete') return new Response(null, { status: 400 });
   const ids = [...new Set(form.getAll('media'))].filter(isMediaId);
   if (!ids.length) {

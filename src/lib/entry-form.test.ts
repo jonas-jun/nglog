@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, validateEntry } from './entry-form';
 import { renderEntryMarkdown } from './entry-markdown';
-import { readSameOriginForm } from './form-body';
+import { readForm, readJsonObject } from './form-body';
 
 const valid = { recordedDate: '2028-02-29', title: '첫 걸음', content: '', milestoneLabel: '', author: '엄마' };
 
@@ -28,15 +28,20 @@ describe('기록 입력 검증', () => {
     expect(readAttachmentIds(form(...ids))).toBeNull();
   });
 
-  it('같은 출처의 폼을 받고 다른 출처와 너무 큰 본문을 거부한다', async () => {
+  it('폼과 JSON 본문을 형식과 크기 제한에 맞춰 읽는다', async () => {
     const url = new URL('https://example.test/entries/new');
     const post = (origin: string, content: string) => new Request(url, {
       method: 'POST', headers: { Origin: origin }, body: new URLSearchParams({ content }),
     });
     const content = '가'.repeat(20_000);
-    expect((await readSameOriginForm(post(url.origin, content), url))?.get('content')).toBe(content);
-    expect(await readSameOriginForm(post('https://elsewhere.test', content), url)).toBeNull();
-    expect(await readSameOriginForm(post(url.origin, '가'.repeat(40_000)), url)).toBeNull();
+    // 출처 검사는 미들웨어(access-policy.test.ts)가 한다.
+    expect((await readForm(post(url.origin, content)))?.get('content')).toBe(content);
+    expect(await readForm(post(url.origin, '가'.repeat(40_000)))).toBeNull();
+    const json = (body: string, type = 'application/json') => new Request(url, { method: 'POST', body, headers: { 'Content-Type': type } });
+    expect(await readJsonObject(json('{"id":1}'), 1024)).toEqual({ id: 1 });
+    expect(await readJsonObject(json('[1]'), 1024)).toBeNull();
+    expect(await readJsonObject(json('{"id":1}', 'text/plain'), 1024)).toBeNull();
+    expect(await readJsonObject(json(`{"a":"${'x'.repeat(2000)}"}`), 1024)).toBeNull();
   });
 });
 

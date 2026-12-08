@@ -1,5 +1,4 @@
 ---
 export const prerender = false;
-if (Astro.locals.role !== 'admin') return new Response(null, { status: 403 });
 return Astro.redirect('/entries/new', 302);
 ---

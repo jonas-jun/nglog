@@ -4,37 +4,12 @@ import {
   isCleanWebp, isMediaId, isUploadTarget, MAX_WEBP_BYTES, mediaKey, mediaKind, mediaType, partCount,
   parseUploadMetadata, previewTargets, uploadBytes, type UploadManifest,
 } from '../../lib/media-upload';
+import { readJsonObject } from '../../lib/form-body';
 import { manifestKey, presignUpload, r2Uploader, readManifest, verifyOriginal } from '../../lib/r2-upload';
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 const retry = () => error(503, '업로드를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
 export const prerender = false;
-
-async function readInput(request: Request): Promise<Record<string, unknown> | null> {
-  if (!request.body || request.headers.get('Content-Type')?.split(';', 1)[0] !== 'application/json') return null;
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder();
-  let size = 0;
-  let text = '';
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 20 * 1024) {
-        await reader.cancel();
-        return null;
-      }
-      text += decoder.decode(value, { stream: true });
-    }
-    const json: unknown = JSON.parse(text + decoder.decode());
-    return json && typeof json === 'object' && !Array.isArray(json) ? json as Record<string, unknown> : null;
-  } catch {
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-}
 
 function uploadedParts(value: unknown, count: number): R2UploadedPart[] | null {
   if (!Array.isArray(value) || value.length !== count) return null;
@@ -62,10 +37,8 @@ async function validatePreviews(bucket: R2Bucket, manifest: UploadManifest) {
   return true;
 }
 
-export const POST: APIRoute = async ({ locals, request, url }) => {
-  if (locals.role !== 'admin') return error(403, '관리자만 사진과 영상을 올릴 수 있어요.');
-  if (request.headers.get('Origin') !== url.origin) return error(403, '업로드 화면을 다시 열어 주세요.');
-  const input = await readInput(request);
+export const POST: APIRoute = async ({ request, url }) => {
+  const input = await readJsonObject(request, 20 * 1024);
   if (!input || !isMediaId(input.id)) return error(400, '올릴 파일 정보를 다시 확인해 주세요.');
   const { id, action } = input;
   const uploader = r2Uploader(env, url.origin);
