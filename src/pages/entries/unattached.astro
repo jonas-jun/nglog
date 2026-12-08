@@ -1,6 +1,9 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
+import PageShell from '../../components/PageShell.astro';
+import { primaryButtonClass, secondaryButtonClass } from '../../components/ui';
+import Notice from '../../components/Notice.astro';
 import { unattachedPage } from '../../server/actions/unattached-page';
 import { toResponse } from '../../server/actions/page-result';
 import { previewDimensions } from '../../shared/media-types';
@@ -15,16 +18,14 @@ const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString('ko
 ---
 
 <Layout title="올린 파일 정리">
-  <main class="mx-auto max-w-lg px-5 pt-8 pb-16">
-    <a href="/" class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 일기장</a>
-    <h1 class="mt-2 font-serif text-3xl font-bold">올린 파일 정리</h1>
+  <PageShell backHref="/" backLabel="일기장" heading="올린 파일 정리">
     <p class="mt-3 text-sm leading-relaxed text-stone">
       올린 지 하루가 지났지만 아직 어느 기록에도 연결되지 않은 사진·영상이에요. 이 파일들은 <strong class="font-semibold text-ink">백업에 들어가지 않아요.</strong>
       새 기록으로 만들거나, 필요 없으면 지워 주세요.
     </p>
 
-    {notice && <p role="status" class="mt-5 rounded-md bg-sand px-4 py-3 text-sm">{notice}</p>}
-    {error && <p role="alert" class="mt-5 rounded-md bg-blush px-4 py-3 text-sm">{error}</p>}
+    {notice && <Notice kind="status">{notice}</Notice>}
+    {error && <Notice>{error}</Notice>}
 
     {uploads.length === 0 ? (
       !error && <p class="mt-8 font-serif text-lg text-stone">정리할 파일이 없어요.</p>
@@ -59,7 +60,7 @@ const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString('ko
         {more > 0 && <p class="mt-3 text-sm text-stone">이 화면에 다 싣지 못한 파일이 {more.toLocaleString('ko-KR')}개 더 있어요. 정리한 뒤 다시 열면 이어서 보여요.</p>}
 
         <button type="submit" formaction="/entries/new" formmethod="get" data-create
-          class="mt-5 min-h-12 w-full rounded-md bg-blush px-4 text-sm font-semibold hover:bg-sand disabled:opacity-60">
+          class:list={[primaryButtonClass, 'mt-5']}>
           고른 파일로 새 기록 만들기
         </button>
         <p data-create-help class="mt-2 text-sm text-stone">업로드가 끝나지 않은 파일은 기록에 넣을 수 없어요.</p>
@@ -71,23 +72,16 @@ const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString('ko
               <input type="checkbox" name="confirm" value="yes" class="mt-0.5 size-5 shrink-0 accent-apricot" />
               원본과 화면용 사본을 지워요. 되돌릴 수 없다는 것을 확인했어요.
             </label>
-            <button type="submit" name="action" value="delete" class="min-h-11 rounded-md bg-sand px-4 text-sm">지우기</button>
+            <button type="submit" name="action" value="delete" class={secondaryButtonClass}>지우기</button>
           </div>
         </details>
       </form>
     )}
-  </main>
+  </PageShell>
 </Layout>
 
 <script>
-  // 업로드가 끝나지 않은 파일이 섞이면 새 기록 만들기를 막는다. 스크립트가 없어도 서버가 빼고 연다.
-  const create = document.querySelector<HTMLButtonElement>('[data-create]');
-  const boxes = [...document.querySelectorAll<HTMLInputElement>('input[name=media]')];
-  function update() {
-    if (!create) return;
-    const picked = boxes.filter((box) => box.checked);
-    create.disabled = picked.length === 0 || picked.some((box) => box.dataset.complete === 'no');
-  }
-  boxes.forEach((box) => box.addEventListener('change', update));
-  update();
+  import { initUnattachedPage } from '../../client/unattached-page';
+
+  initUnattachedPage();
 </script>

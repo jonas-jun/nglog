@@ -1,6 +1,9 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
+import PageShell from '../../components/PageShell.astro';
+import { secondaryButtonClass } from '../../components/ui';
+import Notice from '../../components/Notice.astro';
 import { trashPage } from '../../server/actions/trash-page';
 import { toResponse } from '../../server/actions/page-result';
 import { formatKoreanDate } from '../../shared/timeline';
@@ -13,10 +16,8 @@ const { entries, error } = result.state;
 ---
 
 <Layout title="휴지통">
-  <main class="mx-auto max-w-lg px-5 pt-8 pb-16">
-    <a href="/" class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 일기장</a>
-    <h1 class="mt-2 font-serif text-3xl font-bold">휴지통</h1>
-    {error && <p role="alert" class="mt-5 rounded-md bg-blush px-4 py-3 text-sm">{error}</p>}
+  <PageShell backHref="/" backLabel="일기장" heading="휴지통">
+    {error && <Notice>{error}</Notice>}
     {entries.length === 0 ? <p class="mt-8 font-serif text-lg text-stone">휴지통이 비어 있어요.</p> : (
       <ul class="mt-6 divide-y divide-line">
         {entries.map((entry) => (
@@ -28,11 +29,11 @@ const { entries, error } = result.state;
             <form method="post" class="shrink-0">
               <input type="hidden" name="id" value={entry.id} />
               <input type="hidden" name="version" value={entry.deletedAt} />
-              <button class="min-h-11 rounded-md bg-sand px-4 text-sm font-medium" aria-label={`${entry.title} 복구`}>복구</button>
+              <button class:list={[secondaryButtonClass, 'font-medium']} aria-label={`${entry.title} 복구`}>복구</button>
             </form>
           </li>
         ))}
       </ul>
     )}
-  </main>
+  </PageShell>
 </Layout>

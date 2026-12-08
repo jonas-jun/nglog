@@ -1,0 +1,11 @@
+---
+// 화면 위쪽 안내 상자. error는 role=alert(블러시), status는 role=status(샌드).
+interface Props {
+  kind?: 'error' | 'status';
+  class?: string;
+}
+const { kind = 'error', class: className = 'mt-5' } = Astro.props;
+---
+
+<p role={kind === 'error' ? 'alert' : 'status'}
+  class:list={['rounded-md px-4 py-3 text-sm', kind === 'error' ? 'bg-blush' : 'bg-sand', className]}><slot /></p>
