@@ -1,8 +1,8 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../layouts/Layout.astro';
-import { authenticate, createSession, SESSION_MAX_AGE } from '../server/auth';
-import { readForm } from '../server/request-body';
+import { login } from '../server/actions/login-page';
+import { SESSION_MAX_AGE } from '../server/auth';
 import { getRequestAuthSecrets } from '../server/request-auth';
 import { sessionCookie } from '../server/session-cookie';
 
@@ -10,30 +10,17 @@ export const prerender = false;
 
 let error = '';
 if (Astro.request.method === 'POST') {
-  const secrets = getRequestAuthSecrets(env);
-  if (!secrets) {
-    console.error('로그인 시크릿 구성이 잘못되었습니다.');
-    Astro.response.status = 503;
-    error = '지금은 로그인할 수 없어요. 잠시 후 다시 시도해 주세요.';
-  } else {
-    const ip = Astro.request.headers.get('CF-Connecting-IP') ?? 'local';
-    const { success } = await env.LOGIN_RATE_LIMIT.limit({ key: ip });
-    if (!success) {
-      Astro.response.status = 429;
-      Astro.response.headers.set('Retry-After', '60');
-      error = '로그인 시도가 너무 많아요. 1분 뒤 다시 시도해 주세요.';
-    } else {
-      const passcode = (await readForm(Astro.request, 1024))?.get('passcode') ?? null;
-      const role = passcode === null ? null : authenticate(passcode, secrets, import.meta.env.DEV);
-      if (role) {
-        const { name, options } = sessionCookie(Astro.url);
-        Astro.cookies.set(name, createSession(role, secrets), { ...options, maxAge: SESSION_MAX_AGE });
-        return Astro.redirect('/', 303);
-      }
-      Astro.response.status = 401;
-      error = '패스코드가 맞지 않아요. 다시 확인해 주세요.';
-    }
+  const result = await login({
+    request: Astro.request, secrets: getRequestAuthSecrets(env), rateLimit: env.LOGIN_RATE_LIMIT, dev: import.meta.env.DEV,
+  });
+  if (result.kind === 'signed-in') {
+    const { name, options } = sessionCookie(Astro.url);
+    Astro.cookies.set(name, result.session, { ...options, maxAge: SESSION_MAX_AGE });
+    return Astro.redirect('/', 303);
   }
+  Astro.response.status = result.status;
+  if (result.retryAfter) Astro.response.headers.set('Retry-After', String(result.retryAfter));
+  error = result.error;
 } else if (Astro.locals.role) {
   return Astro.redirect('/', 303);
 }

@@ -1,31 +1,15 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
-import { listTrash, restoreEntry } from '../../server/entries';
-import { readForm } from '../../server/request-body';
-import { isUuid } from '../../shared/ids';
+import { trashPage } from '../../server/actions/trash-page';
+import { toResponse } from '../../server/actions/page-result';
 import { formatKoreanDate } from '../../shared/timeline';
 
 export const prerender = false;
-let error: string | undefined;
-if (Astro.request.method === 'POST') {
-  const form = await readForm(Astro.request);
-  const id = form?.get('id');
-  const version = form?.get('version');
-  if (!isUuid(id) || typeof version !== 'string' || !Number.isFinite(Date.parse(version))) {
-    return new Response(null, { status: 400 });
-  }
-  try {
-    if (await restoreEntry(env.DB, id, version)) return Astro.redirect(`/#entry-${id}`, 303);
-    error = '기록 상태가 바뀌었어요. 휴지통 목록을 다시 확인해 주세요.';
-    Astro.response.status = 409;
-  } catch (cause) {
-    console.error('기록 복구 실패', { id, error: cause instanceof Error ? cause.name : 'D1' });
-    error = '기록을 복구하지 못했어요. 잠시 후 다시 시도해 주세요.';
-    Astro.response.status = 503;
-  }
-}
-const entries = await listTrash(env.DB);
+const result = await trashPage(env.DB, Astro.request);
+if (result.kind !== 'render') return toResponse(result);
+Astro.response.status = result.status;
+const { entries, error } = result.state;
 ---
 
 <Layout title="휴지통">

@@ -1,47 +1,16 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
-import { todayInSeoul } from '../../shared/age';
-import { capsuleLimits, readCapsuleForm, validateCapsule } from '../../shared/capsule-form';
-import { createCapsule } from '../../server/capsules';
-import { readForm } from '../../server/request-body';
-import { isUuid } from '../../shared/ids';
+import { capsuleNewPage } from '../../server/actions/capsule-new-page';
+import { toResponse } from '../../server/actions/page-result';
+import { capsuleLimits } from '../../shared/capsule-form';
 
 export const prerender = false;
-const today = todayInSeoul();
-let id: string = crypto.randomUUID();
-let error: string | null = null;
-
-if (Astro.request.method === 'POST') {
-  const wantsJson = Astro.request.headers.get('Accept') === 'application/json';
-  const form = await readForm(Astro.request);
-  const submittedId = form?.get('capsuleId');
-  let status = 400;
-  if (!form || !isUuid(submittedId)) {
-    error = '편지 쓰기 화면을 다시 열고 보내 주세요.';
-  } else {
-    id = submittedId;
-    const fields = readCapsuleForm(form);
-    error = validateCapsule(fields, today);
-    status = 422;
-    if (!error) {
-      try {
-        if (await createCapsule(env.DB, id, fields)) {
-          if (wantsJson) return Response.json({ saved: true }, { status: 201 });
-          return Astro.redirect('/capsules?sent=1', 303);
-        }
-        error = '이 화면에서 보낸 편지가 이미 있어요. 타임캡슐 목록에서 확인해 주세요.';
-        status = 409;
-      } catch (cause) {
-        console.error('타임캡슐 저장 실패', { id, error: cause instanceof Error ? cause.name : 'D1' });
-        error = '편지를 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
-        status = 503;
-      }
-    }
-  }
-  if (wantsJson) return Response.json({ error }, { status });
-  Astro.response.status = status;
-}
+const result = await capsuleNewPage(env.DB, Astro.request);
+if (result.kind === 'json') return Response.json(result.body, { status: result.status });
+if (result.kind !== 'render') return toResponse(result);
+Astro.response.status = result.status;
+const { id, today, error } = result.state;
 
 const field = 'mt-2 block min-h-12 w-full min-w-0 rounded-md border border-line bg-surface px-3 py-2 text-base';
 ---

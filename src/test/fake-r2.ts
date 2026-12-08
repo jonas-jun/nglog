@@ -24,9 +24,15 @@ export function createTestR2() {
     async head(key: string) {
       return objects.has(key) ? toObject(key) : null;
     },
-    async put(key: string, value: string | Uint8Array) {
+    async put(key: string, value: string | Uint8Array, options?: { onlyIf?: Headers }) {
+      // If-None-Match: * 조건부 쓰기 (이미 있으면 null)
+      if (options?.onlyIf?.get('If-None-Match') === '*' && objects.has(key)) return null;
       put(key, value);
       return toObject(key);
+    },
+    async createMultipartUpload(key: string) {
+      const uploadId = `multipart-${key}`;
+      return { uploadId, abort: async () => { aborted.push(uploadId); } };
     },
     async delete(keys: string | string[]) {
       for (const key of [keys].flat()) objects.delete(key);
