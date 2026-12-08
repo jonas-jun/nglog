@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { getAuthSecrets, type AuthSecrets } from './auth';
 
+// 개발 서버에서는 관리자 패스코드 `admin`을 쓴다.
 const developmentSecrets = import.meta.env.DEV ? {
-  FAMILY_PASSCODE_HASH: hash('user'),
   ADMIN_PASSCODE_HASH: hash('admin'),
   SESSION_SIGNING_KEY: randomBytes(32).toString('hex'),
 } : null;

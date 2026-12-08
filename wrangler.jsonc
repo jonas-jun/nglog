@@ -35,7 +35,7 @@
 		"simple": { "limit": 8, "period": 60 }
 	}],
 	"secrets": {
-		"required": ["FAMILY_PASSCODE_HASH", "ADMIN_PASSCODE_HASH", "SESSION_SIGNING_KEY"]
+		"required": ["ADMIN_PASSCODE_HASH", "SESSION_SIGNING_KEY"]
 	},
 	"observability": {
 		"enabled": true
