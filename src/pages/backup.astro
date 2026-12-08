@@ -1,0 +1,78 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = false;
+if (Astro.locals.role !== 'admin') return new Response(null, { status: 403 });
+---
+
+<Layout title="백업">
+  <main class="mx-auto max-w-lg px-5 pt-8 pb-16">
+    <a href="/" class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 일기장</a>
+    <h1 class="mt-2 font-serif text-3xl font-bold">백업</h1>
+    <p class="mt-5 font-serif text-lg leading-relaxed">일기와 사진·영상 원본을 ZIP 파일로 보관할 수 있어요.</p>
+    <p id="backup-help" class="mt-2 text-sm leading-relaxed text-stone">
+      PC의 Chrome 또는 Edge에서 저장해 주세요. 완료 메시지가 표시될 때까지 이 화면을 열어 두세요.
+    </p>
+    <button
+      type="button"
+      data-backup
+      disabled
+      aria-describedby="backup-help"
+      class="mt-6 min-h-11 rounded-md bg-sand px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-60"
+    >백업 다운로드</button>
+    <p data-backup-status role="status" class="mt-3 min-h-6 text-sm leading-relaxed text-stone"></p>
+    <noscript><p class="mt-3 text-sm text-stone">백업하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </main>
+</Layout>
+
+<script>
+  import { todayInSeoul } from '../lib/age';
+  import { BackupError, backupZip, readBackup } from '../lib/download-backup';
+
+  type SaveFilePicker = (options: {
+    suggestedName: string;
+    types: { description: string; accept: Record<string, string[]> }[];
+  }) => Promise<FileSystemFileHandle>;
+
+  const button = document.querySelector<HTMLButtonElement>('[data-backup]');
+  const status = document.querySelector<HTMLElement>('[data-backup-status]');
+  const showSaveFilePicker = (window as Window & { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
+
+  if (button && status) {
+    if (typeof showSaveFilePicker !== 'function') {
+      status.textContent = '이 브라우저에서는 백업 파일을 직접 저장할 수 없어요.';
+    } else {
+      button.disabled = false;
+      button.addEventListener('click', async () => {
+        const controller = new AbortController();
+        button.disabled = true;
+        status.textContent = '';
+        try {
+          const file = await showSaveFilePicker.call(window, {
+            suggestedName: `nglog-backup-${todayInSeoul()}.zip`,
+            types: [{ description: 'ZIP 파일', accept: { 'application/zip': ['.zip'] } }],
+          });
+          status.textContent = '백업할 기록을 불러오는 중이에요.';
+          const data = await readBackup(controller.signal);
+          const writable = await file.createWritable();
+          status.textContent = '일기를 저장하는 중이에요.';
+          await backupZip(data, controller.signal, (current, total) => {
+            status.textContent = `첨부 ${current.toLocaleString('ko-KR')} / ${total.toLocaleString('ko-KR')} 저장 중`;
+          }).pipeTo(writable);
+          status.textContent = '백업 파일을 저장했어요.';
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') {
+            status.textContent = '백업 저장을 취소했어요.';
+          } else {
+            status.textContent = error instanceof BackupError
+              ? error.message
+              : '백업 파일을 저장하지 못했어요. 저장 공간과 연결을 확인한 뒤 다시 시도해 주세요.';
+          }
+        } finally {
+          controller.abort();
+          button.disabled = false;
+        }
+      });
+    }
+  }
+</script>
