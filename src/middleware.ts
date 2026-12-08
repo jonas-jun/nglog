@@ -1,9 +1,9 @@
 import { env } from 'cloudflare:workers';
 import { defineMiddleware } from 'astro:middleware';
-import { checkAccess } from './lib/access-policy';
-import { readSession } from './lib/auth';
-import { getRequestAuthSecrets } from './lib/request-auth';
-import { sessionCookie } from './lib/session-cookie';
+import { checkAccess } from './server/access-policy';
+import { readSession } from './server/auth';
+import { getRequestAuthSecrets } from './server/request-auth';
+import { sessionCookie } from './server/session-cookie';
 
 export const onRequest = defineMiddleware((context, next) => {
   const { cookies, locals, request, url } = context;

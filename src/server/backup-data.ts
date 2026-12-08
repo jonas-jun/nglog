@@ -1,7 +1,7 @@
-import type { BackupCapsule, BackupData } from './backup';
+import type { BackupCapsule, BackupData } from '../shared/backup-format';
 import { encryptCapsule } from './capsule-crypto';
 import { capsuleDue } from './capsules';
-import type { EntryRow, MediaRow, SettingRow, TimeCapsuleRow } from './types';
+import type { EntryRow, MediaRow, SettingRow, TimeCapsuleRow } from '../shared/types';
 
 export type BackupResult = { data: BackupData } | { error: 'missing-key' };
 

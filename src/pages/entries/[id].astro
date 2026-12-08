@@ -3,18 +3,18 @@ import { env } from 'cloudflare:workers';
 import MediaUploader from '../../components/MediaUploader.astro';
 import { BIRTH_DATE } from '../../config';
 import Layout from '../../layouts/Layout.astro';
-import { todayInSeoul } from '../../lib/age';
-import { createEntry, getEntry, resolveAttachments, trashEntry, updateEntry } from '../../lib/entries';
-import { earliestTakenDate } from '../../lib/attachment-uploads';
-import { entryAuthors, entryLimits, MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, validateEntry } from '../../lib/entry-form';
-import { readForm } from '../../lib/form-body';
-import { isMediaId } from '../../lib/media-upload';
+import { todayInSeoul } from '../../shared/age';
+import { createEntry, getEntry, resolveAttachments, trashEntry, updateEntry } from '../../server/entries';
+import { earliestTakenDate } from '../../shared/upload-protocol';
+import { entryAuthors, entryLimits, MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, validateEntry } from '../../shared/entry-form';
+import { readForm } from '../../server/request-body';
+import { isUuid } from '../../shared/ids';
 
 export const prerender = false;
 
 const routeId = Astro.params.id;
 const isNew = routeId === 'new';
-const saved = isMediaId(routeId) ? await getEntry(env.DB, routeId) : null;
+const saved = isUuid(routeId) ? await getEntry(env.DB, routeId) : null;
 if (!isNew && !saved) return new Response(null, { status: 404 });
 
 let id = saved?.entry.id ?? crypto.randomUUID();
@@ -40,7 +40,7 @@ if (Astro.request.method === 'POST') {
   if (action !== 'save' && action !== 'trash') return new Response(null, { status: 400 });
   if (isNew) {
     const submittedId = form.get('entryId');
-    if (action !== 'save' || !isMediaId(submittedId)) return new Response(null, { status: 400 });
+    if (action !== 'save' || !isUuid(submittedId)) return new Response(null, { status: 400 });
     id = submittedId;
     if (await getEntry(env.DB, id)) return Astro.redirect(`/#entry-${id}`, 303);
   } else if (typeof submittedVersion !== 'string') {
@@ -82,7 +82,7 @@ if (Astro.request.method === 'POST') {
   }
 } else {
   // "연결 안 된 파일"(/entries/unattached)에서 고른 파일로 새 기록을 시작한다.
-  const requested = [...new Set(Astro.url.searchParams.getAll('media').filter(isMediaId))];
+  const requested = [...new Set(Astro.url.searchParams.getAll('media').filter(isUuid))];
   if (isNew && requested.length) {
     const seeds = requested.slice(0, MAX_ATTACHMENTS);
     const resolved = await resolveAttachments(env.DB, env.MEDIA, seeds, []);
@@ -163,8 +163,8 @@ const back = saved ? `/#entry-${saved.entry.id}` : '/';
 </Layout>
 
 <script>
-  import { ageOn, formatAge, isCalendarDate } from '../../lib/age';
-  import { initMediaUploader } from '../../lib/media-uploader';
+  import { ageOn, formatAge, isCalendarDate } from '../../shared/age';
+  import { initMediaUploader } from '../../client/media-uploader';
 
   const form = document.querySelector<HTMLFormElement>('#entry-form')!;
   const date = form.querySelector<HTMLInputElement>('input[type=date]')!;

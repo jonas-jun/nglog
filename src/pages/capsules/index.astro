@@ -1,9 +1,9 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
-import { todayInSeoul } from '../../lib/age';
-import { listCapsules } from '../../lib/capsules';
-import { formatKoreanDate } from '../../lib/timeline';
+import { todayInSeoul } from '../../shared/age';
+import { listCapsules } from '../../server/capsules';
+import { formatKoreanDate } from '../../shared/timeline';
 
 export const prerender = false;
 const capsules = await listCapsules(env.DB, todayInSeoul());
@@ -28,10 +28,10 @@ const sent = Astro.url.searchParams.get('sent') === '1';
             {capsule.opened ? (
               <a href={`/capsules/${capsule.id}`} class="block py-4">
                 <p class="text-sm text-stone">
-                  <time datetime={capsule.unlock_date}>{formatKoreanDate(capsule.unlock_date)}</time> 개봉
+                  <time datetime={capsule.unlockDate}>{formatKoreanDate(capsule.unlockDate)}</time> 개봉
                 </p>
                 <p class="mt-1 font-serif text-xl font-bold underline decoration-1 underline-offset-4">{capsule.title}</p>
-                <p class="mt-1 text-sm text-stone">{capsule.sender_name}</p>
+                <p class="mt-1 text-sm text-stone">{capsule.senderName}</p>
               </a>
             ) : (
               <div class="py-4">
@@ -39,7 +39,7 @@ const sent = Astro.url.searchParams.get('sent') === '1';
                   {capsule.daysUntilOpen === null ? '개봉일 확인 필요' : `D-${capsule.daysUntilOpen.toLocaleString('ko-KR')}`}
                 </p>
                 <p class="mt-1 font-serif text-xl font-bold">{capsule.title}</p>
-                <p class="mt-1 text-sm text-stone">{capsule.sender_name}</p>
+                <p class="mt-1 text-sm text-stone">{capsule.senderName}</p>
               </div>
             )}
           </li>

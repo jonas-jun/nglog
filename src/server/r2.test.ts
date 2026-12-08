@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { PART_BYTES, type UploadManifest } from './media-upload';
-import { verifyOriginal } from './r2-upload';
+import { PART_BYTES, type UploadManifest } from '../shared/upload-protocol';
+import { verifyOriginal } from './r2';
 
 it('멀티파트 완료 응답에 메타데이터가 없으면 저장된 원본으로 확인한다', async () => {
   const upload: UploadManifest = {

@@ -4,9 +4,9 @@ import EntryArticle from '../components/EntryArticle.astro';
 import FirstMomentsStrip from '../components/FirstMomentsStrip.astro';
 import { BIRTH_DATE, SITE_SUBTITLE, SITE_TITLE } from '../config';
 import Layout from '../layouts/Layout.astro';
-import { ageOn, formatAge, todayInSeoul } from '../lib/age';
-import { listEntries } from '../lib/entries';
-import { anniversariesOn, chapterTitle, formatKoreanDate, groupByMonth } from '../lib/timeline';
+import { ageOn, formatAge, todayInSeoul } from '../shared/age';
+import { listEntries } from '../server/entries';
+import { anniversariesOn, chapterTitle, formatKoreanDate, groupByMonth } from '../shared/timeline';
 
 // 오늘 월령이 매일 바뀌므로 요청마다 렌더링한다.
 export const prerender = false;

@@ -1,11 +1,13 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import {
-  isCleanWebp, isMediaId, isUploadTarget, MAX_WEBP_BYTES, mediaKey, mediaKind, mediaType, partCount,
-  parseUploadMetadata, previewTargets, uploadBytes, type UploadManifest,
-} from '../../lib/media-upload';
-import { readJsonObject } from '../../lib/form-body';
-import { manifestKey, presignUpload, r2Uploader, readManifest, verifyOriginal } from '../../lib/r2-upload';
+import { isCleanWebp } from '../../server/webp';
+import { isUuid } from '../../shared/ids';
+import { isUploadTarget, MAX_WEBP_BYTES, mediaKind, mediaType, previewTargets } from '../../shared/media-types';
+import { mediaKey } from '../../shared/media-keys';
+import { partCount, parseUploadMetadata, uploadBytes, type UploadManifest } from '../../shared/upload-protocol';
+import { readJsonObject } from '../../server/request-body';
+import { manifestKey } from '../../shared/media-keys';
+import { presignUpload, r2Uploader, readManifest, verifyOriginal } from '../../server/r2';
 
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 const retry = () => error(503, '업로드를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -39,7 +41,7 @@ async function validatePreviews(bucket: R2Bucket, manifest: UploadManifest) {
 
 export const POST: APIRoute = async ({ request, url }) => {
   const input = await readJsonObject(request, 20 * 1024);
-  if (!input || !isMediaId(input.id)) return error(400, '올릴 파일 정보를 다시 확인해 주세요.');
+  if (!input || !isUuid(input.id)) return error(400, '올릴 파일 정보를 다시 확인해 주세요.');
   const { id, action } = input;
   const uploader = r2Uploader(env, url.origin);
   if (!uploader) return error(503, '아직 업로드 저장소가 설정되지 않았어요.');

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { sessionCookie } from '../lib/session-cookie';
+import { sessionCookie } from '../server/session-cookie';
 
 export const prerender = false;
 

@@ -1,7 +1,11 @@
-import { todayInSeoul } from './age';
-import { isMediaId, mediaKey, mediaKind, previewTargets, type UploadManifest } from './media-upload';
-import { manifestKey, readManifest } from './r2-upload';
-import type { Media } from './types';
+import { todayInSeoul } from '../shared/age';
+import { isUuid } from '../shared/ids';
+import { mediaKey } from '../shared/media-keys';
+import { mediaKind, previewTargets } from '../shared/media-types';
+import { type UploadManifest } from '../shared/upload-protocol';
+import { manifestKey } from '../shared/media-keys';
+import { readManifest } from './r2';
+import type { Media } from '../shared/types';
 
 // 기록에 연결되지 않은 업로드 (#13).
 // 작성 화면에서 올린 뒤 저장하지 않은 파일은 백업에 들어가지 않으므로, 관리자가 보고 직접 결정한다.
@@ -38,7 +42,7 @@ export function oldEnoughUploads(objects: { key: string; uploaded: Date }[], now
   const uploads: ListedManifest[] = [];
   for (const { key, uploaded } of objects) {
     const id = key.startsWith(MANIFEST_PREFIX) && key.endsWith('.json') ? key.slice(MANIFEST_PREFIX.length, -5) : null;
-    if (isMediaId(id) && uploaded.getTime() <= cutoff) uploads.push({ id, uploaded });
+    if (isUuid(id) && uploaded.getTime() <= cutoff) uploads.push({ id, uploaded });
   }
   return uploads;
 }

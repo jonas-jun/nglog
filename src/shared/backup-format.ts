@@ -1,9 +1,19 @@
 import { isCalendarDate } from './age';
-import type { EncryptedContent } from './capsule-crypto';
-import { isMediaId, mediaKey, type UploadTarget } from './media-upload';
+import { isUuid } from './ids';
+import { mediaKey } from './media-keys';
+import { type UploadTarget } from './media-types';
 import type { EntryRow, MediaRow, SettingRow, TimeCapsuleRow } from './types';
 
 export const BACKUP_BYTES_HEADER = 'X-Nglog-Backup-Bytes';
+
+/** 잠긴 타임캡슐 본문의 암호문 (server/capsule-crypto.ts가 만든다). */
+export interface EncryptedContent {
+  alg: 'AES-256-GCM';
+  /** 어떤 키로 잠갔는지 구분하는 값 (키 SHA-256의 앞 16자). 키 자체는 아니다. */
+  key_id: string;
+  iv: string; // base64
+  ciphertext: string; // base64 (GCM 태그 포함)
+}
 
 /** 잠긴 편지는 content가 null이고 content_encrypted에 암호문이 있다. 열린 편지는 그 반대. */
 export type BackupCapsule = Omit<TimeCapsuleRow, 'content'> &
@@ -74,7 +84,7 @@ export function* backupDocuments(data: BackupData) {
 export function validateBackupPaths(data: BackupData) {
   const safeSegment = /^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*$/;
   for (const row of [...data.entries, ...data.time_capsules, ...data.media]) {
-    if (!isMediaId(row.id)) throw new Error('백업에 사용할 수 없는 기록 번호가 있어요.');
+    if (!isUuid(row.id)) throw new Error('백업에 사용할 수 없는 기록 번호가 있어요.');
   }
   for (const date of [...data.entries.map((entry) => entry.recorded_date), ...data.time_capsules.map((capsule) => capsule.unlock_date)]) {
     if (!isCalendarDate(date)) throw new Error('백업에 사용할 수 없는 날짜가 있어요.');

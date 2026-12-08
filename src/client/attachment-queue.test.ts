@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { earliestTakenDate, fitAttachments, uploadAttachment, type AttachmentState, type AttachmentUpload } from './attachment-uploads';
+import { earliestTakenDate } from '../shared/upload-protocol';
+import { fitAttachments, uploadAttachment, type AttachmentState, type AttachmentUpload } from './attachment-queue';
 import type { PreparedMedia } from './prepare-media';
 
 describe('여러 파일 첨부', () => {

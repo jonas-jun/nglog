@@ -1,5 +1,7 @@
 import { AwsClient } from 'aws4fetch';
-import { mediaKey, mediaType, type UploadManifest, type UploadTarget } from './media-upload';
+import { manifestKey, mediaKey } from '../shared/media-keys';
+import { mediaType, type UploadTarget } from '../shared/media-types';
+import type { UploadManifest } from '../shared/upload-protocol';
 
 const bucket = 'nglog-media';
 
@@ -41,10 +43,6 @@ export async function presignUpload(
     aws: { signQuery: true, allHeaders: true },
   });
   return { url: request.url, headers };
-}
-
-export function manifestKey(id: string) {
-  return `_uploads/${id}.json`;
 }
 
 export async function readManifest(bucket: R2Bucket, id: string) {

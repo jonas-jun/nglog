@@ -1,10 +1,12 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { isMediaId, isUploadTarget, mediaKey, mediaKind, mediaType } from '../../../lib/media-upload';
-import { readManifest } from '../../../lib/r2-upload';
-import type { MediaRow } from '../../../lib/types';
+import { isUuid } from '../../../shared/ids';
+import { isUploadTarget, mediaKind, mediaType } from '../../../shared/media-types';
+import { mediaKey } from '../../../shared/media-keys';
+import { readManifest } from '../../../server/r2';
 
-type MediaAccess = Pick<MediaRow, 'original_key' | 'kind' | 'mime_type' | 'deleted_at'> & { entry_deleted_at: string | null };
+import { getMediaAccess } from '../../../server/media';
+
 export const prerender = false;
 
 function byteRange(header: string, size: number) {
@@ -17,14 +19,10 @@ function byteRange(header: string, size: number) {
 
 export const GET: APIRoute = async ({ locals, params, request }) => {
   const { id, variant } = params;
-  if (!isMediaId(id) || !isUploadTarget(variant)) return new Response(null, { status: 404 });
+  if (!isUuid(id) || !isUploadTarget(variant)) return new Response(null, { status: 404 });
 
-  const record = await env.DB.prepare(
-    `SELECT m.original_key, m.kind, m.mime_type, m.deleted_at, e.deleted_at AS entry_deleted_at
-     FROM media m JOIN entries e ON e.id = m.entry_id
-     WHERE m.id = ?`,
-  ).bind(id).first<MediaAccess>();
-  if (record?.deleted_at || record?.entry_deleted_at) return new Response(null, { status: 404 });
+  const record = await getMediaAccess(env.DB, id);
+  if (record?.hidden) return new Response(null, { status: 404 });
   const manifest = !record && locals.role === 'admin' ? await readManifest(env.MEDIA, id) : null;
   if (!record && !manifest?.complete) return new Response(null, { status: 404 });
 
@@ -35,13 +33,13 @@ export const GET: APIRoute = async ({ locals, params, request }) => {
 
   const bucket = env.MEDIA;
   const key = isOriginal
-    ? record?.original_key ?? (manifest && mediaKey(manifest, 'original'))
+    ? record?.originalKey ?? (manifest && mediaKey(manifest, 'original'))
     : mediaKey(id, variant);
   if (!key) return new Response(null, { status: 404 });
   const object = await bucket.head(key);
   if (!object) return new Response(null, { status: 404 });
 
-  const type = isOriginal ? record?.mime_type ?? (manifest && mediaType(manifest.extension)) : 'image/webp';
+  const type = isOriginal ? record?.mimeType ?? (manifest && mediaType(manifest.extension)) : 'image/webp';
   const videoType = type === 'video/mp4' || type === 'video/quicktime' || type === 'video/webm';
   if (isOriginal && !videoType) return new Response(null, { status: 404 });
   const headers = new Headers({

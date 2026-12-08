@@ -1,7 +1,5 @@
-import {
-  MAX_MEDIA_BYTES, MAX_WEBP_BYTES, mediaExtension, mediaKind, mediaType, parseTakenAt, previewDimensions,
-  type MediaExtension,
-} from './media-upload';
+import { MAX_MEDIA_BYTES, MAX_WEBP_BYTES, mediaExtension, mediaKind, mediaType, previewDimensions, type MediaExtension } from '../shared/media-types';
+import { parseTakenAt } from '../shared/upload-protocol';
 import { loadVideoFrame } from './video-frame';
 
 export interface PreparedMedia {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, validateEntry } from './entry-form';
-import { renderEntryMarkdown } from './entry-markdown';
-import { readForm, readJsonObject } from './form-body';
+import { renderEntryMarkdown } from '../server/markdown';
+import { readForm, readJsonObject } from '../server/request-body';
 
 const valid = { recordedDate: '2028-02-29', title: '첫 걸음', content: '', milestoneLabel: '', author: '엄마' };
 

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createTestR2 } from '../test/r2';
+import { createTestR2 } from '../test/fake-r2';
 import {
   createEntry, getEntry, listEntries, listTrash, resolveAttachments, restoreEntry, trashEntry, updateEntry,
 } from './entries';
-import type { EntryFields } from './entry-form';
-import type { UploadManifest } from './media-upload';
-import { manifestKey } from './r2-upload';
-import { createTestD1 } from './test-d1';
+import type { EntryFields } from '../shared/entry-form';
+import type { UploadManifest } from '../shared/upload-protocol';
+import { manifestKey } from '../shared/media-keys';
+import { createTestD1 } from '../test/fake-d1';
 
 // 리팩터링 안전망(#11): 기록 저장·버전 충돌·첨부 연결·휴지통의 현재 동작을 고정한다.
 
@@ -105,9 +105,9 @@ describe('entries', () => {
       expect(await getEntry(db, entryId)).toBeNull();
 
       const [trashed] = await listTrash(db);
-      expect(trashed).toMatchObject({ id: entryId, title: '첫 기록', recorded_date: '2026-12-01' });
+      expect(trashed).toMatchObject({ id: entryId, title: '첫 기록', recordedDate: '2026-12-01' });
       expect(await restoreEntry(db, entryId, '2000-01-01T00:00:00.000Z')).toBe(false);
-      expect(await restoreEntry(db, entryId, trashed.deleted_at)).toBe(true);
+      expect(await restoreEntry(db, entryId, trashed.deletedAt)).toBe(true);
       expect((await getEntry(db, entryId))?.entry.media.map(({ id }) => id)).toEqual([media(1)]);
     } finally {
       sqlite.close();

@@ -1,10 +1,10 @@
 ---
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
-import { listTrash, restoreEntry } from '../../lib/entries';
-import { readForm } from '../../lib/form-body';
-import { isMediaId } from '../../lib/media-upload';
-import { formatKoreanDate } from '../../lib/timeline';
+import { listTrash, restoreEntry } from '../../server/entries';
+import { readForm } from '../../server/request-body';
+import { isUuid } from '../../shared/ids';
+import { formatKoreanDate } from '../../shared/timeline';
 
 export const prerender = false;
 let error: string | undefined;
@@ -12,7 +12,7 @@ if (Astro.request.method === 'POST') {
   const form = await readForm(Astro.request);
   const id = form?.get('id');
   const version = form?.get('version');
-  if (!isMediaId(id) || typeof version !== 'string' || !Number.isFinite(Date.parse(version))) {
+  if (!isUuid(id) || typeof version !== 'string' || !Number.isFinite(Date.parse(version))) {
     return new Response(null, { status: 400 });
   }
   try {
@@ -38,12 +38,12 @@ const entries = await listTrash(env.DB);
         {entries.map((entry) => (
           <li class="flex items-center justify-between gap-4 py-4">
             <div class="min-w-0">
-              <time datetime={entry.recorded_date} class="text-sm text-stone">{formatKoreanDate(entry.recorded_date)}</time>
+              <time datetime={entry.recordedDate} class="text-sm text-stone">{formatKoreanDate(entry.recordedDate)}</time>
               <p class="mt-1 font-serif text-lg font-bold">{entry.title}</p>
             </div>
             <form method="post" class="shrink-0">
               <input type="hidden" name="id" value={entry.id} />
-              <input type="hidden" name="version" value={entry.deleted_at} />
+              <input type="hidden" name="version" value={entry.deletedAt} />
               <button class="min-h-11 rounded-md bg-sand px-4 text-sm font-medium" aria-label={`${entry.title} 복구`}>복구</button>
             </form>
           </li>

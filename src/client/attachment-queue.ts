@@ -1,5 +1,5 @@
-import { isCalendarDate } from './age';
-import { MAX_ATTACHMENTS } from './entry-form';
+import { isCalendarDate } from '../shared/age';
+import { MAX_ATTACHMENTS } from '../shared/entry-form';
 import type { PreparedMedia } from './prepare-media';
 import type { UploadResult } from './send-media';
 
@@ -28,15 +28,6 @@ interface UploadSteps {
 
 export function fitAttachments<T>(files: T[], existing: number) {
   return files.slice(0, Math.max(0, MAX_ATTACHMENTS - existing));
-}
-
-export function earliestTakenDate(values: (string | null | undefined)[]) {
-  let earliest: string | undefined;
-  for (const takenAt of values) {
-    const date = takenAt?.slice(0, 10);
-    if (isCalendarDate(date) && (!earliest || date < earliest)) earliest = date;
-  }
-  return earliest;
 }
 
 export async function uploadAttachment(

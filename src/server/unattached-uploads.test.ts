@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { UploadManifest } from './media-upload';
-import { manifestKey } from './r2-upload';
-import { createTestR2 } from '../test/r2';
-import { createTestD1 } from './test-d1';
+import type { UploadManifest } from '../shared/upload-protocol';
+import { manifestKey } from '../shared/media-keys';
+import { createTestR2 } from '../test/fake-r2';
+import { createTestD1 } from '../test/fake-d1';
 import {
   deleteUnattachedUpload, listUnattachedUploads, oldEnoughUploads, UNATTACHED_MIN_AGE_MS,
 } from './unattached-uploads';

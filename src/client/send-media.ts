@@ -1,6 +1,7 @@
-import { PART_BYTES, partCount, previewTargets, type UploadTarget } from './media-upload';
+import { PART_BYTES, partCount } from '../shared/upload-protocol';
+import { previewTargets, type UploadTarget } from '../shared/media-types';
 import type { PreparedMedia } from './prepare-media';
-import type { Media } from './types';
+import type { Media } from '../shared/types';
 
 export type UploadResult = Pick<Media, 'id' | 'kind' | 'width' | 'height'>;
 
