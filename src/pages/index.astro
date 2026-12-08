@@ -42,6 +42,7 @@ const isAdmin = Astro.locals.role === 'admin';
       {isAdmin && <>
         <a href="/entries/trash" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">휴지통</a>
         <a href="/backup" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">백업</a>
+        <a href="/entries/unattached" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">올린 파일 정리</a>
       </>}
     </nav>
   </header>
