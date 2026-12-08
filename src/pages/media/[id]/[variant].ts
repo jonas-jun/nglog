@@ -17,7 +17,6 @@ function byteRange(header: string, size: number) {
 
 export const GET: APIRoute = async ({ locals, params, request }) => {
   const { id, variant } = params;
-  if (!locals.role) return new Response(null, { status: 401 });
   if (!isMediaId(id) || !isUploadTarget(variant)) return new Response(null, { status: 404 });
 
   const record = await env.DB.prepare(

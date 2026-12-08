@@ -2,15 +2,14 @@
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import { listTrash, restoreEntry } from '../../lib/entries';
-import { readSameOriginForm } from '../../lib/form-body';
+import { readForm } from '../../lib/form-body';
 import { isMediaId } from '../../lib/media-upload';
 import { formatKoreanDate } from '../../lib/timeline';
 
 export const prerender = false;
-if (Astro.locals.role !== 'admin') return new Response(null, { status: 403 });
 let error: string | undefined;
 if (Astro.request.method === 'POST') {
-  const form = await readSameOriginForm(Astro.request, Astro.url);
+  const form = await readForm(Astro.request);
   const id = form?.get('id');
   const version = form?.get('version');
   if (!isMediaId(id) || typeof version !== 'string' || !Number.isFinite(Date.parse(version))) {
