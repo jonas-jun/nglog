@@ -114,9 +114,9 @@
       ├── display/   ← 사진의 화면용 WebP
       └── posters/   ← 영상의 대표 사진
   ```
-* **복원용 JSON v1:** 최상위 객체는 `format_version: 1`, `entries`, `media`, `time_capsules`, `settings`를 담는다. 각 배열의 행은 6장의 SQL 열 이름을 사용하고 NULL 필드와 소프트 삭제된 행도 보존한다. 기록에서 뺀 첨부도 `media.deleted_at`과 원본을 보존한다. 복원할 데이터에 `media.deleted_at`이 없으면 NULL로 본다. `media.entry_id`는 기록과 연결되고, 각 원본은 ZIP 안의 `media/` 아래에 `original_key` 경로 그대로 저장한다. 패스코드 해시와 서명 키는 Workers 시크릿에 저장한다.
+* **복원용 JSON v2:** 최상위 객체는 `format_version: 2`, `entries`, `media`, `time_capsules`, `settings`를 담는다. 각 배열의 행은 6장의 SQL 열 이름을 사용하고 NULL 필드와 소프트 삭제된 행도 보존한다. 기록에서 뺀 첨부도 `media.deleted_at`과 원본을 보존한다. 복원할 데이터에 `media.deleted_at`이 없으면 NULL로 본다. `media.entry_id`는 기록과 연결되고, 각 원본은 ZIP 안의 `media/` 아래에 `original_key` 경로 그대로 저장한다. 패스코드 해시와 서명 키는 Workers 시크릿에 저장한다.
 * PC의 Chrome 또는 Edge에서 `client-zip`으로 ZIP을 만들고 저장할 파일에 바로 스트리밍한다. Worker는 인증과 메타데이터 조회, R2 파일 스트리밍을 담당한다.
-* 잠긴 타임캡슐이 있으면 앱의 ZIP 생성을 중단한다. 잠긴 본문은 앱 응답에 포함하지 않는다. 이때는 Cloudflare 계정에서 D1과 R2를 직접 백업한다.
+* 잠긴 타임캡슐 본문은 Workers 시크릿 `CAPSULE_BACKUP_KEY`로 AES-256-GCM 암호화해 `time_capsules[].content_encrypted`에 넣고 `content`는 `null`로 둔다. 평문 본문은 앱 응답에 포함하지 않는다. 복원할 때 `scripts/decrypt-capsules.mjs`로 복호화한다. 키가 없으면 잠긴 편지가 있을 때 백업을 만들지 않는다. v1 백업(잠긴 편지 없음)도 계속 복원할 수 있다. (#12)
 * 백업 파일만으로 일기를 읽고 사이트를 다시 복원할 수 있어야 한다. 화면용 사본도 함께 보존한다. [백업과 복원 절차](docs/restore-backup.md)
 
 ### F-07. N년 전 오늘
@@ -126,7 +126,7 @@
 * **기능 설명:** 부모님이나 조부모님이 미래의 나경이에게 남기는 비밀 편지.
 * 관리자와 가족이 편지를 쓸 수 있다. 작성 시 개봉일(예: 10살 생일, 20살 성년의 날)을 지정한다. 개봉일 전에는 제목·작성자·D-Day 카운트다운만 보이고, 서울 기준 개봉일 자정부터 본문을 읽을 수 있다.
 * **서버에서 잠금:** 개봉일 전에는 서버가 **본문을 아예 응답에 포함하지 않는다.** 블러는 시각 효과일 뿐 보안 수단이 아니다.
-* 개봉된 편지는 앱의 ZIP에 포함된다. 잠긴 편지는 Cloudflare 관리 권한으로 하는 직접 백업에 포함된다. (F-06)
+* 개봉된 편지는 앱의 ZIP에 평문으로, 잠긴 편지는 암호화된 본문으로 포함된다. (F-06)
 
 ### F-09. 삭제 복구
 * 기록 삭제는 소프트 삭제(`deleted_at`)로 처리하고, 관리자 화면 '휴지통'에서 복구할 수 있다. 실수로 지운 추억은 되돌릴 수 없기 때문이다.
@@ -194,7 +194,11 @@ mkdir -p -m 700 ~/.config/nglog
 node scripts/generate-auth.mjs ~/.config/nglog/auth.env
 npm run build
 npx wrangler deploy --secrets-file ~/.config/nglog/auth.env
+node scripts/generate-capsule-key.mjs ~/.config/nglog/capsule.env
+npx wrangler secret bulk ~/.config/nglog/capsule.env
 ```
+
+`CAPSULE_BACKUP_KEY`는 잠긴 타임캡슐을 백업에 암호화해 넣는 키다. 처음 한 번만 만들고 교체하지 않으며, 사이트와 다른 곳에 보관한다. ([백업과 복원](docs/restore-backup.md#타임캡슐-백업-키))
 
 이후 배포는 `npm run build`와 `npx wrangler deploy`로 진행한다. 패스코드 교체 시 새 파일을 생성해 `--secrets-file`로 배포하면 두 역할의 패스코드와 서명 키가 한 번에 바뀐다. 가족과 관리자에게 해당 역할의 코드만 공유한다.
 

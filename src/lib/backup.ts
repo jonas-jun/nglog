@@ -1,14 +1,19 @@
 import { isCalendarDate } from './age';
+import type { EncryptedContent } from './capsule-crypto';
 import { isMediaId, mediaKey, type UploadTarget } from './media-upload';
 import type { EntryRow, MediaRow, SettingRow, TimeCapsuleRow } from './types';
 
 export const BACKUP_BYTES_HEADER = 'X-Nglog-Backup-Bytes';
 
+/** 잠긴 편지는 content가 null이고 content_encrypted에 암호문이 있다. 열린 편지는 그 반대. */
+export type BackupCapsule = Omit<TimeCapsuleRow, 'content'> &
+  ({ content: string; content_encrypted: null } | { content: null; content_encrypted: EncryptedContent });
+
 export interface BackupData {
-  format_version: 1;
+  format_version: 2;
   entries: EntryRow[];
   media: MediaRow[];
-  time_capsules: TimeCapsuleRow[];
+  time_capsules: BackupCapsule[];
   settings: SettingRow[];
 }
 
@@ -61,7 +66,7 @@ export function* backupDocuments(data: BackupData) {
       `${capsule.unlock_date} 개봉 · ${inlineText(capsule.sender_name)}`, '',
     ];
     if (capsule.deleted_at) lines.push('삭제한 편지', '');
-    lines.push(capsule.content);
+    lines.push(capsule.content ?? '🔒 아직 열리지 않은 편지예요. 본문은 암호화되어 entries.json에 들어 있어요.');
     yield { name: `entries/time-capsules/${capsule.unlock_date}-${capsule.id}.md`, input: lines.join('\n') + '\n' };
   }
 }

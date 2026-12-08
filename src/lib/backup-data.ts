@@ -1,27 +1,37 @@
-import type { BackupData } from './backup';
+import type { BackupCapsule, BackupData } from './backup';
+import { encryptCapsule } from './capsule-crypto';
 import { capsuleDue } from './capsules';
 import type { EntryRow, MediaRow, SettingRow, TimeCapsuleRow } from './types';
 
-type BackupCapsule = Omit<TimeCapsuleRow, 'content'> & { content: string | null };
+export type BackupResult = { data: BackupData } | { error: 'missing-key' };
 
-export async function readBackupData(db: D1Database, today: string): Promise<BackupData | null> {
+/**
+ * 백업 JSON(v2)을 만든다. 잠긴 편지 본문은 평문으로 응답에 넣지 않고 capsuleKey로 암호화한다.
+ * 잠긴 편지가 있는데 키가 없으면 백업을 만들지 않는다.
+ */
+export async function readBackupData(db: D1Database, today: string, capsuleKey: Buffer | null): Promise<BackupResult> {
   const [entries, media, capsules, settings] = await db.batch([
     db.prepare('SELECT * FROM entries ORDER BY recorded_date, created_at, id'),
     db.prepare('SELECT * FROM media ORDER BY entry_id, position, id'),
-    db.prepare(`SELECT id, sender_name, title, unlock_date, created_at, updated_at, deleted_at,
-      CASE WHEN ${capsuleDue} THEN content END AS content
-      FROM time_capsules ORDER BY unlock_date, id`).bind(today),
+    db.prepare(`SELECT *, (${capsuleDue}) AS opened FROM time_capsules ORDER BY unlock_date, id`).bind(today),
     db.prepare('SELECT * FROM settings ORDER BY key'),
   ]);
-  const timeCapsules = (capsules.results as BackupCapsule[])
-    .filter((capsule): capsule is TimeCapsuleRow => capsule.content !== null);
-  // 잠긴 본문을 제외한 파일은 완전한 복원에 사용할 수 없다.
-  if (timeCapsules.length !== capsules.results.length) return null;
+
+  const rows = capsules.results as (TimeCapsuleRow & { opened: number | null })[];
+  if (!capsuleKey && rows.some(({ opened }) => opened !== 1)) return { error: 'missing-key' };
+
+  const timeCapsules = await Promise.all(rows.map(async ({ opened, ...capsule }): Promise<BackupCapsule> => {
+    if (opened === 1) return { ...capsule, content_encrypted: null };
+    return { ...capsule, content: null, content_encrypted: await encryptCapsule(capsuleKey!, capsule, capsule.content) };
+  }));
+
   return {
-    format_version: 1,
-    entries: entries.results as EntryRow[],
-    media: media.results as MediaRow[],
-    time_capsules: timeCapsules,
-    settings: settings.results as SettingRow[],
+    data: {
+      format_version: 2,
+      entries: entries.results as EntryRow[],
+      media: media.results as MediaRow[],
+      time_capsules: timeCapsules,
+      settings: settings.results as SettingRow[],
+    },
   };
 }
