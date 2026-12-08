@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BACKUP_BYTES_HEADER, backupDocuments, type BackupData } from './backup';
 import { readBackupData } from './backup-data';
 import { backupZip } from './download-backup';
+import { createTestD1 } from './test-d1';
 import type { EntryRow, MediaRow, TimeCapsuleRow } from './types';
 
 const timestamp = '2026-05-01T01:00:00Z';
@@ -52,10 +51,7 @@ const data: BackupData = {
 };
 
 function withBackupDb() {
-  const sqlite = new DatabaseSync(':memory:');
-  for (const migration of ['0001_initial_schema.sql', '0002_media_soft_delete.sql']) {
-    sqlite.exec(readFileSync(new URL(`../../migrations/${migration}`, import.meta.url), 'utf8'));
-  }
+  const { sqlite, db } = createTestD1();
   for (const table of ['entries', 'media', 'time_capsules', 'settings'] as const) {
     for (const row of data[table]) {
       const columns = Object.keys(row);
@@ -63,16 +59,6 @@ function withBackupDb() {
         .run(...Object.values(row));
     }
   }
-  function prepare(sql: string, params: string[] = []) {
-    return {
-      bind: (...values: string[]) => prepare(sql, values),
-      run: () => ({ results: sqlite.prepare(sql).all(...params) }),
-    };
-  }
-  const db = {
-    prepare,
-    batch: async (statements: ReturnType<typeof prepare>[]) => statements.map((statement) => statement.run()),
-  } as unknown as D1Database;
   return { sqlite, db };
 }
 

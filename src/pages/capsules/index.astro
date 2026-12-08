@@ -1,0 +1,50 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../../layouts/Layout.astro';
+import { todayInSeoul } from '../../lib/age';
+import { listCapsules } from '../../lib/capsules';
+import { formatKoreanDate } from '../../lib/timeline';
+
+export const prerender = false;
+const capsules = await listCapsules(env.DB, todayInSeoul());
+const sent = Astro.url.searchParams.get('sent') === '1';
+---
+
+<Layout title="타임캡슐">
+  <main class="mx-auto max-w-lg px-5 pt-8 pb-16">
+    <a href="/" class="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 일기장</a>
+    <h1 class="mt-2 font-serif text-3xl font-bold">타임캡슐</h1>
+    <p class="mt-3 font-serif text-lg leading-relaxed text-stone">미래의 나경이에게 남기는 편지</p>
+    <a href="/capsules/new"
+      class="mt-5 inline-flex min-h-11 items-center rounded-md bg-sand px-4 text-sm font-semibold hover:bg-blush">편지 쓰기</a>
+    {sent && <p role="status" class="mt-3 text-sm text-stone">편지를 보냈어요.</p>}
+
+    {capsules.length === 0 ? (
+      <p class="mt-8 text-sm text-stone">아직 남겨진 편지가 없어요.</p>
+    ) : (
+      <ul class="mt-7 divide-y divide-line border-y border-line">
+        {capsules.map((capsule) => (
+          <li>
+            {capsule.opened ? (
+              <a href={`/capsules/${capsule.id}`} class="block py-4">
+                <p class="text-sm text-stone">
+                  <time datetime={capsule.unlock_date}>{formatKoreanDate(capsule.unlock_date)}</time> 개봉
+                </p>
+                <p class="mt-1 font-serif text-xl font-bold underline decoration-1 underline-offset-4">{capsule.title}</p>
+                <p class="mt-1 text-sm text-stone">{capsule.sender_name}</p>
+              </a>
+            ) : (
+              <div class="py-4">
+                <p class="text-sm text-stone tabular-nums">
+                  {capsule.daysUntilOpen === null ? '개봉일 확인 필요' : `D-${capsule.daysUntilOpen.toLocaleString('ko-KR')}`}
+                </p>
+                <p class="mt-1 font-serif text-xl font-bold">{capsule.title}</p>
+                <p class="mt-1 text-sm text-stone">{capsule.sender_name}</p>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+  </main>
+</Layout>

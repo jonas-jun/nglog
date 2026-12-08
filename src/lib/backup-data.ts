@@ -1,4 +1,5 @@
 import type { BackupData } from './backup';
+import { capsuleDue } from './capsules';
 import type { EntryRow, MediaRow, SettingRow, TimeCapsuleRow } from './types';
 
 type BackupCapsule = Omit<TimeCapsuleRow, 'content'> & { content: string | null };
@@ -8,7 +9,7 @@ export async function readBackupData(db: D1Database, today: string): Promise<Bac
     db.prepare('SELECT * FROM entries ORDER BY recorded_date, created_at, id'),
     db.prepare('SELECT * FROM media ORDER BY entry_id, position, id'),
     db.prepare(`SELECT id, sender_name, title, unlock_date, created_at, updated_at, deleted_at,
-      CASE WHEN date(unlock_date) = unlock_date AND unlock_date <= ? THEN content END AS content
+      CASE WHEN ${capsuleDue} THEN content END AS content
       FROM time_capsules ORDER BY unlock_date, id`).bind(today),
     db.prepare('SELECT * FROM settings ORDER BY key'),
   ]);

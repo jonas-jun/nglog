@@ -6,14 +6,16 @@ import { BIRTH_DATE, SITE_SUBTITLE, SITE_TITLE } from '../config';
 import Layout from '../layouts/Layout.astro';
 import { ageOn, formatAge, todayInSeoul } from '../lib/age';
 import { listEntries } from '../lib/entries';
-import { chapterTitle, groupByMonth } from '../lib/timeline';
+import { anniversariesOn, chapterTitle, formatKoreanDate, groupByMonth } from '../lib/timeline';
 
 // 오늘 월령이 매일 바뀌므로 요청마다 렌더링한다.
 export const prerender = false;
 
-const todayAge = formatAge(ageOn(BIRTH_DATE, todayInSeoul()));
+const today = todayInSeoul();
+const todayAge = formatAge(ageOn(BIRTH_DATE, today));
 const entries = await listEntries(env.DB);
 const chapters = groupByMonth(entries, BIRTH_DATE);
+const anniversaries = anniversariesOn(entries, today);
 const isAdmin = Astro.locals.role === 'admin';
 ---
 
@@ -35,15 +37,38 @@ const isAdmin = Astro.locals.role === 'admin';
         <button type="submit" class="min-h-11 rounded-full px-4 text-sm hover:bg-sand focus:outline-2 focus:outline-solid focus:outline-ink">로그아웃</button>
       </form>
     </div>
-    {isAdmin && (
-      <nav aria-label="관리" class="mt-1 flex justify-center">
+    <nav aria-label="일기장 메뉴" class="mt-1 flex flex-wrap justify-center">
+      <a href="/capsules" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">타임캡슐</a>
+      {isAdmin && <>
         <a href="/entries/trash" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">휴지통</a>
         <a href="/backup" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">백업</a>
-      </nav>
-    )}
+      </>}
+    </nav>
   </header>
 
   <div class="mx-auto max-w-xl">
+    {anniversaries.length > 0 && (
+      <aside aria-label="지난날의 기록" class="mx-5 mt-7 space-y-4 rounded-md bg-sand px-5 py-4">
+        {anniversaries.map(({ yearsAgo, entries: memories }) => (
+          <section aria-labelledby={`anniversary-${yearsAgo}`}>
+            <h2 id={`anniversary-${yearsAgo}`} class="font-serif text-xl font-bold">{yearsAgo}년 전 오늘</h2>
+            <p class="mt-1 text-sm text-stone">
+              <time datetime={memories[0].recordedDate}>{formatKoreanDate(memories[0].recordedDate)}</time>
+            </p>
+            <ul class="mt-2">
+              {memories.map((entry) => (
+                <li>
+                  <a href={`#entry-${entry.id}`} data-anniversary-link
+                    class="inline-flex min-h-11 max-w-full items-center py-2 font-serif text-lg leading-snug underline underline-offset-4">
+                    {entry.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </aside>
+    )}
     <FirstMomentsStrip entries={entries} />
   </div>
 
@@ -112,6 +137,12 @@ const isAdmin = Astro.locals.role === 'admin';
       if (noMilestones) noMilestones.hidden = !onlyMilestones || chapters.some((chapter) => !chapter.hidden);
     }),
   );
+  const allFilter = document.querySelector<HTMLButtonElement>('[data-filter="all"]');
+  document.querySelectorAll('[data-anniversary-link]').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (allFilter?.getAttribute('aria-pressed') === 'false') allFilter.click();
+    });
+  });
 
   // 정렬: 최신순 ↔ 과거순 (챕터와 챕터 안 기록을 모두 뒤집는다)
   const sortButton = document.querySelector<HTMLButtonElement>('[data-sort]');
