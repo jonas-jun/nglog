@@ -1,6 +1,6 @@
 declare namespace App {
   interface Locals {
-    role: import('./server/auth').Role | null;
+    role: import('./server/auth').Role;
   }
 }
 

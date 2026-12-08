@@ -33,9 +33,13 @@ const isAdmin = Astro.locals.role === 'admin';
           + 기록하기
         </a>
       )}
-      <form method="post" action="/logout">
-        <button type="submit" class="min-h-11 rounded-full px-4 text-sm hover:bg-sand focus:outline-2 focus:outline-solid focus:outline-ink">로그아웃</button>
-      </form>
+      {isAdmin ? (
+        <form method="post" action="/logout">
+          <button type="submit" class="min-h-11 rounded-full px-4 text-sm hover:bg-sand focus:outline-2 focus:outline-solid focus:outline-ink">로그아웃</button>
+        </form>
+      ) : (
+        <a href="/login" class="inline-flex min-h-11 items-center rounded-full px-4 text-sm hover:bg-sand focus:outline-2 focus:outline-solid focus:outline-ink">관리자 로그인</a>
+      )}
     </div>
     <nav aria-label="일기장 메뉴" class="mt-1 flex flex-wrap justify-center">
       <a href="/capsules" class="inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4">타임캡슐</a>

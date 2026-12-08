@@ -10,7 +10,7 @@ interface Input {
   secrets: AuthSecrets | null;
   /** 같은 IP의 로그인 시도 제한 (Workers Rate Limiting 바인딩) */
   rateLimit: { limit(options: { key: string }): Promise<{ success: boolean }> };
-  /** 개발 서버에서는 admin/user 패스코드를 허용한다. */
+  /** 개발 서버에서는 `admin` 패스코드를 허용한다. */
   dev: boolean;
 }
 
@@ -26,6 +26,6 @@ export async function login({ request, secrets, rateLimit, dev }: Input): Promis
   }
   const passcode = (await readForm(request, 1024))?.get('passcode') ?? null;
   const role = passcode === null ? null : authenticate(passcode, secrets, dev);
-  if (role) return { kind: 'signed-in', session: createSession(role, secrets) };
+  if (role) return { kind: 'signed-in', session: createSession(secrets) };
   return { kind: 'render', status: 401, error: '패스코드가 맞지 않아요. 다시 확인해 주세요.' };
 }

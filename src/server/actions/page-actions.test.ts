@@ -72,16 +72,14 @@ describe('capsuleNewPage', () => {
 
 describe('login', () => {
   const hash = (code: string) => createHash('sha256').update(code).digest('hex');
-  const secrets: AuthSecrets = {
-    FAMILY_PASSCODE_HASH: hash('family-code-0001'), ADMIN_PASSCODE_HASH: hash('admin-code-00001'), SESSION_SIGNING_KEY: 'a'.repeat(64),
-  };
+  const secrets: AuthSecrets = { ADMIN_PASSCODE_HASH: hash('hobona'), SESSION_SIGNING_KEY: 'a'.repeat(64) };
   const allow = { limit: async () => ({ success: true }) };
 
-  it('맞는 패스코드는 그 역할의 세션을, 틀리면 401을 준다', async () => {
-    const result = await login({ request: post('/login', { passcode: 'admin-code-00001' }), secrets, rateLimit: allow, dev: false });
+  it('맞는 패스코드는 관리자 세션을, 틀리면 401을 준다', async () => {
+    const result = await login({ request: post('/login', { passcode: 'hobona' }), secrets, rateLimit: allow, dev: false });
     if (result.kind !== 'signed-in') throw new Error('로그인해야 합니다.');
     expect(readSession(result.session, secrets)).toBe('admin');
-    expect(await login({ request: post('/login', { passcode: 'wrong-code-00000' }), secrets, rateLimit: allow, dev: false }))
+    expect(await login({ request: post('/login', { passcode: 'wrongg' }), secrets, rateLimit: allow, dev: false }))
       .toMatchObject({ kind: 'render', status: 401 });
     expect(await login({ request: post('/login', { passcode: 'admin' }), secrets, rateLimit: allow, dev: false }))
       .toMatchObject({ kind: 'render', status: 401 });
@@ -89,9 +87,9 @@ describe('login', () => {
 
   it('시도가 많으면 429, 시크릿이 없으면 503', async () => {
     const deny = { limit: async () => ({ success: false }) };
-    expect(await login({ request: post('/login', { passcode: 'admin-code-00001' }), secrets, rateLimit: deny, dev: false }))
+    expect(await login({ request: post('/login', { passcode: 'hobona' }), secrets, rateLimit: deny, dev: false }))
       .toMatchObject({ kind: 'render', status: 429, retryAfter: 60 });
-    expect(await login({ request: post('/login', { passcode: 'admin-code-00001' }), secrets: null, rateLimit: allow, dev: false }))
+    expect(await login({ request: post('/login', { passcode: 'hobona' }), secrets: null, rateLimit: allow, dev: false }))
       .toMatchObject({ kind: 'render', status: 503 });
   });
 });

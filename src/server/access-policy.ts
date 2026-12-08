@@ -35,7 +35,8 @@ interface Request {
   /** 요청의 Origin 헤더 (없으면 null) */
   origin: string | null;
   siteOrigin: string;
-  role: Role | null;
+  /** 로그인하지 않은 방문자는 'family'(열람자)다. */
+  role: Role;
 }
 
 export function checkAccess({ method, pathname, origin, siteOrigin, role }: Request): Access {
@@ -48,13 +49,9 @@ export function checkAccess({ method, pathname, origin, siteOrigin, role }: Requ
   }
   if (PUBLIC_PATHS.some((prefix) => under(path, prefix))) return { kind: 'next' };
 
-  if (!role) {
-    return under(path, '/api') || under(path, '/media')
-      ? { kind: 'deny', status: 401, message: null }
-      : { kind: 'login' };
-  }
+  // 열람자는 주소만 있으면 일기장·타임캡슐·미디어를 읽는다. 관리자 경로는 관리자 로그인이 필요하다.
   if (isAdminPath(path) && role !== 'admin') {
-    return { kind: 'deny', status: 403, message: '관리자만 사용할 수 있어요.' };
+    return under(path, '/api') ? { kind: 'deny', status: 401, message: null } : { kind: 'login' };
   }
   return { kind: 'next' };
 }

@@ -84,7 +84,7 @@ ZIP을 풀고 `entries/`의 Markdown을 열면 날짜별로 글을 읽고 첨부
    rm "$restore_dir/entries.restore.json" "$restore_dir/restore.sql"
    ```
 
-7. [배포 절차](../plan.md#53-로컬-개발-및-worker-배포)와 [R2 설정](../plan.md#54-r2-직접-업로드-설정)에 따라 인증 시크릿, 새 버킷 키와 CORS를 설정한다. 관리자·가족 로그인, 타임라인의 사진과 영상, 휴지통의 기록을 확인한다.
+7. [배포 절차](../plan.md#53-로컬-개발-및-worker-배포)와 [R2 설정](../plan.md#54-r2-직접-업로드-설정)에 따라 인증 시크릿, 새 버킷 키와 CORS를 설정한다. 관리자 로그인과 로그인 없이 보는 화면, 타임라인의 사진과 영상, 휴지통의 기록을 확인한다.
 
 7단계에서 새 Worker에 기존과 **같은** `CAPSULE_BACKUP_KEY`를 설정해야 이후 백업도 같은 키로 잠긴다.
 

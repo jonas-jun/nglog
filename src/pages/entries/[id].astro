@@ -71,7 +71,7 @@ const field = fieldClass;
       <summary class="min-h-11 cursor-pointer py-3 text-sm text-stone">기록 삭제</summary>
       <form method="post" class="space-y-3">
         <input type="hidden" name="version" value={version} />
-        <p class="text-sm text-stone">휴지통으로 보낸 기록은 가족에게 숨겨지며 복구할 수 있어요.</p>
+        <p class="text-sm text-stone">휴지통으로 보낸 기록은 일기장에서 숨겨지며 복구할 수 있어요.</p>
         <button type="submit" name="action" value="trash" disabled={stale}
           class={secondaryButtonClass}>휴지통으로 보내기</button>
       </form>

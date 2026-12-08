@@ -10,7 +10,7 @@ export const onRequest = defineMiddleware((context, next) => {
   const { name } = sessionCookie(url);
   const token = cookies.get(name)?.value;
   const secrets = token ? getRequestAuthSecrets(env) : null;
-  locals.role = token && secrets ? readSession(token, secrets) : null;
+  locals.role = (token && secrets ? readSession(token, secrets) : null) ?? 'family';
 
   const access = checkAccess({
     method: request.method,
