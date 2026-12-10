@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, validateEntry } from './entry-form';
+import { authorChoiceFor, MAX_ATTACHMENTS, readAttachmentIds, readEntryForm, validateEntry } from './entry-form';
 import { renderEntryMarkdown } from '../server/markdown';
 import { readForm, readJsonObject } from '../server/request-body';
 
@@ -14,8 +14,36 @@ describe('기록 입력 검증', () => {
   });
 
   it('앞뒤 공백이 있는 제목을 정리하고 마크다운 공백은 보존한다', () => {
-    const form = new URLSearchParams({ ...valid, title: ' 첫 걸음 ', content: '    예시\r\n    기록\n' });
+    const form = new URLSearchParams({
+      ...valid, author: '', authorChoice: '엄마', title: ' 첫 걸음 ', content: '    예시\r\n    기록\n',
+    });
     expect(readEntryForm(form)).toEqual({ ...valid, content: '    예시\n    기록\n' });
+  });
+
+  it('작성자는 아빠·엄마를 고르거나 기타를 골라 직접 적는다', () => {
+    const author = (fields: Record<string, string>) => readEntryForm(new URLSearchParams(fields)).author;
+    expect(author({ authorChoice: '아빠' })).toBe('아빠');
+    // 숨은 직접 입력칸에 남은 값은 무시한다.
+    expect(author({ authorChoice: '엄마', authorCustom: '외할머니' })).toBe('엄마');
+    expect(author({ authorChoice: '기타', authorCustom: ' 외할머니 ' })).toBe('외할머니');
+    expect(author({ authorChoice: '기타', authorCustom: '  ' })).toBe('');
+    // 목록에 없는 선택값이나 예전 화면의 author 필드는 받지 않는다.
+    expect(author({ authorChoice: '외할머니' })).toBe('');
+    expect(author({ author: '아빠' })).toBe('');
+  });
+
+  it('작성자는 1~30자 한 줄이어야 한다', () => {
+    expect(validateEntry({ ...valid, author: '가'.repeat(30) })).toBeNull();
+    expect(validateEntry({ ...valid, author: '' })).toBe('작성자 이름을 적어 주세요.');
+    expect(validateEntry({ ...valid, author: '가'.repeat(31) })).toBeTruthy();
+    expect(validateEntry({ ...valid, author: '외할\n머니' })).toBeTruthy();
+  });
+
+  it('저장된 작성자를 선택 상자 값으로 바꾼다', () => {
+    expect(authorChoiceFor('아빠')).toBe('아빠');
+    expect(authorChoiceFor('엄마')).toBe('엄마');
+    expect(authorChoiceFor('외할머니')).toBe('기타');
+    expect(authorChoiceFor('')).toBe('기타');
   });
 
   it('첨부 순서를 보존하고 중복, 잘못된 ID, 한도 초과를 거부한다', () => {

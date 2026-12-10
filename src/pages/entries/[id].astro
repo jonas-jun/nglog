@@ -8,7 +8,7 @@ import { fieldClass, labelClass, primaryButtonClass, secondaryButtonClass } from
 import Notice from '../../components/Notice.astro';
 import { entryPage } from '../../server/actions/entry-page';
 import { toResponse } from '../../server/actions/page-result';
-import { entryAuthors, entryLimits } from '../../shared/entry-form';
+import { authorChoiceFor, entryAuthors, entryLimits, OTHER_AUTHOR } from '../../shared/entry-form';
 
 export const prerender = false;
 
@@ -21,6 +21,8 @@ const { isNew, id, version, fields, attachmentIds, mediaById, error, stale, back
 const title = isNew ? '새 기록' : '기록 수정';
 const label = labelClass;
 const field = fieldClass;
+const authorChoice = authorChoiceFor(fields.author);
+const otherAuthor = authorChoice === OTHER_AUTHOR;
 ---
 
 <Layout title={title}>
@@ -55,11 +57,17 @@ const field = fieldClass;
         <input name="milestoneLabel" value={fields.milestoneLabel} maxlength={entryLimits.milestoneLabel}
           placeholder="예 · 첫 뒤집기" class={field} />
       </label>
-      <label class={label}>
-        작성자
-        <input name="author" value={fields.author} required maxlength={entryLimits.author} list="entry-authors" class={field} />
-      </label>
-      <datalist id="entry-authors">{entryAuthors.map((author) => <option value={author} />)}</datalist>
+      <div>
+        <label class={label}>
+          작성자
+          <select name="authorChoice" data-author-choice class={field}>
+            {[...entryAuthors, OTHER_AUTHOR].map((choice) => <option value={choice} selected={choice === authorChoice}>{choice}</option>)}
+          </select>
+        </label>
+        <input name="authorCustom" value={otherAuthor ? fields.author : ''} hidden={!otherAuthor} required={otherAuthor}
+          maxlength={entryLimits.author} placeholder="예 · 외할머니" aria-label="작성자 직접 입력" data-author-custom
+          class={field} />
+      </div>
 
       <button type="submit" name="action" value="save" disabled={stale}
         class={primaryButtonClass}>
