@@ -37,7 +37,7 @@ function setup() {
   return { db, sqlite, page };
 }
 
-const form = { recordedDate: '2026-12-01', title: '첫 기록', content: '본문', milestoneLabel: '', author: '엄마' };
+const form = { recordedDate: '2026-12-01', title: '첫 기록', content: '본문', milestoneLabel: '', authorChoice: '엄마' };
 
 describe('entryPage', () => {
   it('새 기록 화면은 서울 기준 오늘 날짜로 시작하고, 없는 기록은 404', async () => {
@@ -61,6 +61,19 @@ describe('entryPage', () => {
       const saved = await getEntry(db, entryId);
       expect(saved?.entry.title).toBe('첫 기록');
       expect(saved?.entry.media.map(({ id }) => id)).toEqual([media(2), media(1)]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it('작성자로 기타를 고르면 직접 적은 이름을 저장하고, 비워 두면 다시 묻는다', async () => {
+    const { db, sqlite, page } = setup();
+    try {
+      const body = { ...form, authorChoice: '기타', action: 'save', entryId };
+      const empty = await page('new', { body: { ...body, authorCustom: ' ' } });
+      expect(empty).toMatchObject({ kind: 'render', status: 422, state: { error: '작성자 이름을 적어 주세요.', fields: { author: '' } } });
+      expect(await page('new', { body: { ...body, authorCustom: '외할머니' } })).toEqual({ kind: 'redirect', location: `/#entry-${entryId}` });
+      expect((await getEntry(db, entryId))?.entry.author).toBe('외할머니');
     } finally {
       sqlite.close();
     }
