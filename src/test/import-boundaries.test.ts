@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // 폴더 경계 (#11):
@@ -7,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 // - client: 브라우저 전용. server를 import하지 않는다.
 // - 페이지·컴포넌트의 <script>(브라우저에서 실행)는 server를 import하지 않는다.
 
-const src = new URL('..', import.meta.url).pathname;
+// pathname은 한글 등 비ASCII 경로를 %인코딩한 채 돌려주므로 fileURLToPath로 바꾼다.
+const src = fileURLToPath(new URL('..', import.meta.url));
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

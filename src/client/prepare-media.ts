@@ -1,5 +1,6 @@
 import { MAX_MEDIA_BYTES, MAX_WEBP_BYTES, mediaExtension, mediaKind, mediaType, previewDimensions, type MediaExtension } from '../shared/media-types';
 import { parseTakenAt } from '../shared/upload-protocol';
+import { readVideoTakenAt } from '../shared/video-metadata';
 import { loadVideoFrame } from './video-frame';
 
 export interface PreparedMedia {
@@ -38,14 +39,19 @@ async function webp(source: CanvasImageSource, width: number, height: number, lo
 
 export async function readMediaTakenAt(file: File): Promise<string | null> {
   const extension = mediaExtension(file.name);
-  if (!extension || mediaKind(extension) !== 'photo' || !file.size || file.size > MAX_MEDIA_BYTES) return null;
+  if (!extension || !file.size || file.size > MAX_MEDIA_BYTES) return null;
   try {
+    if (mediaKind(extension) === 'video') {
+      return await readVideoTakenAt(async (offset, length) => (
+        new Uint8Array(await file.slice(offset, offset + length).arrayBuffer())
+      ), file.size);
+    }
     const { parse } = await import('exifr');
     const metadata = await parse(file, { pick: ['DateTimeOriginal'], reviveValues: false });
     return parseTakenAt(metadata?.DateTimeOriginal);
   } catch (error) {
     // 촬영 시각이 없거나 손상돼도 사용자가 날짜를 직접 고를 수 있다.
-    console.warn('사진의 촬영 날짜를 읽을 수 없습니다.', error instanceof Error ? error.name : '');
+    console.warn('촬영 날짜를 읽을 수 없습니다.', error instanceof Error ? error.name : '');
     return null;
   }
 }
@@ -86,7 +92,7 @@ async function preparePhoto(file: File, extension: MediaExtension, knownTakenAt?
   }
 }
 
-async function prepareVideo(file: File, extension: MediaExtension): Promise<PreparedMedia> {
+async function prepareVideo(file: File, extension: MediaExtension, knownTakenAt?: string | null): Promise<PreparedMedia> {
   const video = document.createElement('video');
   video.preload = 'auto';
   video.muted = true;
@@ -101,7 +107,8 @@ async function prepareVideo(file: File, extension: MediaExtension): Promise<Prep
       throw new Error('영상의 길이나 크기를 읽을 수 없어요.');
     }
     const poster = await webp(video, width, height, 1600);
-    return { file, extension, width, height, takenAt: null, durationSec, previews: [poster] };
+    const takenAt = knownTakenAt === undefined ? await readMediaTakenAt(file) : knownTakenAt;
+    return { file, extension, width, height, takenAt, durationSec, previews: [poster] };
   } finally {
     video.removeAttribute('src');
     video.load();
@@ -114,5 +121,5 @@ export async function prepareMedia(file: File, knownTakenAt?: string | null) {
   if (!extension) throw new Error('지원하지 않는 파일 형식이에요. HEIC, JPEG, PNG, MOV 또는 MP4 파일을 선택해 주세요.');
   if (!file.size) throw new Error('빈 파일은 올릴 수 없어요.');
   if (file.size > MAX_MEDIA_BYTES) throw new Error('한 파일은 1GB(1,024MiB)까지 올릴 수 있어요.');
-  return mediaKind(extension) === 'photo' ? preparePhoto(file, extension, knownTakenAt) : prepareVideo(file, extension);
+  return mediaKind(extension) === 'photo' ? preparePhoto(file, extension, knownTakenAt) : prepareVideo(file, extension, knownTakenAt);
 }
