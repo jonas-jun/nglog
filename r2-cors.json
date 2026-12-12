@@ -3,7 +3,7 @@
     {
       "id": "nglog-browser-uploads",
       "allowed": {
-        "origins": ["https://nglog.nglog.workers.dev"],
+        "origins": ["https://nglog.since26.workers.dev"],
         "methods": ["PUT"],
         "headers": ["Content-Type", "If-None-Match"]
       },
