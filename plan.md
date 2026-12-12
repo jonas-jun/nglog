@@ -165,7 +165,7 @@
   * HEIC 디코더 (WASM): Safari 이외 브라우저의 HEIC 사본 생성
   * `client-zip`: 브라우저 스트리밍 ZIP 생성 (백업)
 * **설정값:** 나경이 생년월일은 `wrangler.jsonc`의 `BIRTH_DATE` Workers 환경변수로 관리한다. 패스코드 해시와 세션 서명 키는 Workers 시크릿에 저장한다.
-* **도메인:** 처음에는 `*.workers.dev` 주소로 시작하고, 필요할 때 커스텀 도메인을 연결한다. 연결할 경우 **자동 갱신 필수**.
+* **도메인:** `https://nglog.since26.workers.dev` (Worker 이름 `nglog` + 계정 서브도메인 `since26`, 2026-12-12 변경 #38). 계정 서브도메인을 바꾸면 예전 주소는 바로 끊기고 넘겨 줄 수 없으므로, 바꿀 때는 `r2-cors.json`의 오리진도 함께 고치고 CORS를 다시 적용한다. 필요할 때 커스텀 도메인을 연결한다. 연결할 경우 **자동 갱신 필수**.
 * **코드 구조 (#11):** `src/shared`(서버·브라우저 공용 순수 코드), `src/server`(D1·R2·인증, 페이지 처리 함수는 `server/actions`), `src/client`(브라우저 전용). 권한과 출처 검사는 미들웨어(`server/access-policy.ts`) 한 곳에서 한다. 폴더 경계와 R2 키 구조는 테스트로 고정한다. 자세한 규칙은 `AGENTS.md`.
 
 ### 5.1 예상 비용
