@@ -1,29 +1,20 @@
 ---
+import { galleryLayout } from '../shared/gallery-layout';
 import type { Media } from '../shared/types';
 import MediaBox from './MediaBox.astro';
 
-// 1장: 화면 폭 가득, 원래 비율 / 2~4장: 그리드 / 5장 이상: 가로 스와이프 (plan.md F-04)
+// 1장: 전체 폭 / 2장 이상: 가로 스와이프 (plan.md F-04)
 interface Props {
   media: Media[];
 }
 const { media } = Astro.props;
 const count = media.length;
+const layout = galleryLayout(count);
 ---
 
-{count === 1 && <div data-gallery><MediaBox media={media[0]} /></div>}
+{layout === 'single' && <div data-gallery><MediaBox media={media[0]} /></div>}
 
-{count >= 2 && count <= 4 && (
-  <div data-gallery class="grid grid-cols-2 gap-1">
-    {media.map((m, i) => (
-      <div class:list={[count === 3 && i === 0 ? 'col-span-2 aspect-[2/1]' : 'aspect-square']}>
-        <MediaBox media={m} fit="contain" sizes={count === 3 && i === 0
-          ? '(max-width: 36rem) 100vw, 33.5rem' : '(max-width: 36rem) 50vw, 16.75rem'} />
-      </div>
-    ))}
-  </div>
-)}
-
-{count >= 5 && (
+{layout === 'slider' && (
   <div data-media-slider class="relative">
     <div data-gallery class="no-scrollbar flex snap-x snap-mandatory gap-1 overflow-x-auto" role="region" aria-label="사진과 영상 슬라이드" tabindex="0">
       {media.map((m) => (

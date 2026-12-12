@@ -15,3 +15,9 @@ export function slidePosition(offsets: readonly number[], scrollLeft: number, ma
   });
   return closest + 1;
 }
+
+export function slideLabel(offsets: readonly number[], scrollLeft: number, maxScroll: number): string {
+  const count = offsets.length;
+  if (maxScroll <= 0) return `${count}장`;
+  return `${slidePosition(offsets, scrollLeft, maxScroll)} / ${count}`;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { slidePosition } from './slide-position';
+import { slideLabel, slidePosition } from './slide-position';
 
 describe('slidePosition', () => {
   const offsets = [0, 220, 430, 600, 730];
@@ -17,5 +17,19 @@ describe('slidePosition', () => {
 
   it('모든 슬라이드가 한 화면에 보이면 첫 장을 표시한다', () => {
     expect(slidePosition(offsets, 0, 0)).toBe(1);
+  });
+});
+
+describe('slideLabel', () => {
+  it('모든 슬라이드가 한 화면에 보이면 전체 장수만 표시한다', () => {
+    expect(slideLabel([0, 244], 0, 0)).toBe('2장');
+  });
+
+  it('넘길 수 있으면 현재 위치와 전체 장수를 표시한다', () => {
+    const offsets = [0, 220, 430];
+
+    expect(slideLabel(offsets, 0, 300)).toBe('1 / 3');
+    expect(slideLabel(offsets, 220, 300)).toBe('2 / 3');
+    expect(slideLabel(offsets, 300, 300)).toBe('3 / 3');
   });
 });
