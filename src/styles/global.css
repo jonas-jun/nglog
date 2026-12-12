@@ -66,6 +66,11 @@
   }
 }
 
+/* 가로 스크롤 목록의 양 끝을 흐리게 해서 옆에 더 있다는 것을 보인다 */
+@utility fade-x {
+  mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
