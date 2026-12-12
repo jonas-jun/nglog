@@ -1,61 +1,73 @@
-// 일기장 타임라인의 필터(전체/첫 순간)와 정렬(최신순/과거순).
-
-/**
- * 챕터별 기록의 "첫 순간 여부"로 무엇을 보일지 정한다.
- * 기록이 하나도 안 보이는 챕터는 숨기고, 첫 순간이 하나도 없으면 안내 문구를 보인다.
- */
-export function filterTimeline(milestonesByChapter: boolean[][], onlyMilestones: boolean) {
-  const entries = milestonesByChapter.map((chapter) => chapter.map((isMilestone) => !onlyMilestones || isMilestone));
-  const chapters = entries.map((chapter) => chapter.some(Boolean));
-  return { entries, chapters, showEmptyMilestones: onlyMilestones && !chapters.some(Boolean) };
-}
+import { anniversaryLinkBase, filterTimeline, readTimelineQuery, withTimelineQuery, type TimelineQuery } from '../shared/timeline';
 
 export function initTimelineControls() {
-  const timeline = document.querySelector<HTMLElement>('[data-timeline]')!;
-  const chapters = [...timeline.querySelectorAll<HTMLElement>('[data-chapter]')];
+  const timeline = document.querySelector<HTMLElement>('[data-timeline]');
+  if (!timeline) return;
+
+  const chapterNav = document.querySelector('[data-chapter-nav]');
+  const chapterLinks = new Map([...document.querySelectorAll<HTMLElement>('[data-chapter-link]')]
+    .map((link) => [link.dataset.chapterLink, link]));
+  const chapters = [...timeline.querySelectorAll<HTMLElement>('[data-chapter]')].map((section) => ({
+    section,
+    link: chapterLinks.get(section.dataset.chapter),
+    entries: [...section.querySelectorAll<HTMLElement>('[data-entry]')],
+  }));
+  const milestones = chapters.map(({ entries }) => entries.map((entry) => entry.dataset.milestone === 'true'));
   const noMilestones = timeline.querySelector<HTMLElement>('[data-no-milestones]');
-
-  // 필터: 전체 / 첫 순간
   const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
-  filterButtons.forEach((btn) =>
-    btn.addEventListener('click', () => {
-      const onlyMilestones = btn.dataset.filter === 'milestone';
-      filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      const entriesByChapter = chapters.map((chapter) => [...chapter.querySelectorAll<HTMLElement>('[data-entry]')]);
-      const visibility = filterTimeline(
-        entriesByChapter.map((entries) => entries.map((entry) => entry.dataset.milestone === 'true')),
-        onlyMilestones,
-      );
-      chapters.forEach((chapter, index) => {
-        entriesByChapter[index].forEach((entry, position) => { entry.hidden = !visibility.entries[index][position]; });
-        chapter.hidden = !visibility.chapters[index];
-        const month = chapter.id.replace('chapter-', '');
-        const link = document.querySelector<HTMLElement>(`[data-chapter-link="${month}"]`);
-        if (link) link.hidden = !visibility.chapters[index];
-      });
-      if (noMilestones) noMilestones.hidden = !visibility.showEmptyMilestones;
-    }),
-  );
-  const allFilter = document.querySelector<HTMLButtonElement>('[data-filter="all"]');
-  document.querySelectorAll('[data-anniversary-link]').forEach((link) => {
-    link.addEventListener('click', () => {
-      if (allFilter?.getAttribute('aria-pressed') === 'false') allFilter.click();
-    });
-  });
-
-  // 정렬: 최신순 · 과거순 (챕터와 챕터 안 기록을 모두 뒤집는다)
   const sortButtons = document.querySelectorAll<HTMLButtonElement>('[data-sort]');
-  const chapterNav = document.querySelector('[data-chapter-link]')?.parentElement;
-  const reverseChildren = (el: Element | null | undefined) => {
-    if (el) [...el.children].reverse().forEach((child) => el.appendChild(child));
+  const anniversaryLinks = document.querySelectorAll<HTMLAnchorElement>('[data-anniversary-link]');
+  let current = readTimelineQuery(new URL(window.location.href).searchParams);
+
+  function updateFilter(filter: TimelineQuery['filter']) {
+    const visibility = filterTimeline(milestones, filter === 'milestone');
+    chapters.forEach(({ section, link, entries }, index) => {
+      entries.forEach((entry, position) => { entry.hidden = !visibility.entries[index][position]; });
+      section.hidden = !visibility.chapters[index];
+      if (link) link.hidden = section.hidden;
+    });
+    if (noMilestones) noMilestones.hidden = !visibility.showEmptyMilestones;
+    filterButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+  }
+
+  function reverseChildren(container: Element) {
+    [...container.children].reverse().forEach((child) => container.appendChild(child));
+  }
+
+  const updateSort = (sort: TimelineQuery['sort']) => {
+    [...timeline.querySelectorAll('[data-chapter]')].reverse().forEach((chapter) => timeline.appendChild(chapter));
+    timeline.querySelectorAll('[data-chapter-entries]').forEach(reverseChildren);
+    if (chapterNav) reverseChildren(chapterNav);
+    sortButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.sort === sort)));
   };
-  sortButtons.forEach((btn) =>
-    btn.addEventListener('click', () => {
-      if (btn.getAttribute('aria-pressed') === 'true') return;
-      [...timeline.querySelectorAll('[data-chapter]')].reverse().forEach((chapter) => timeline.appendChild(chapter));
-      timeline.querySelectorAll('[data-chapter-entries]').forEach(reverseChildren);
-      reverseChildren(chapterNav);
-      sortButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-    }),
-  );
+
+  function applyQuery(next: TimelineQuery) {
+    if (next.filter !== current.filter) updateFilter(next.filter);
+    if (next.sort !== current.sort) updateSort(next.sort);
+    current = next;
+
+    const url = withTimelineQuery(new URL(window.location.href), next);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+
+    const anniversaryBase = anniversaryLinkBase(url, next);
+    anniversaryLinks.forEach((link) => { link.href = `${anniversaryBase}${link.hash}`; });
+  }
+
+  filterButtons.forEach((button) => button.addEventListener('click', () => {
+    applyQuery({ ...current, filter: button.dataset.filter === 'milestone' ? 'milestone' : 'all' });
+  }));
+  sortButtons.forEach((button) => button.addEventListener('click', () => {
+    applyQuery({ ...current, sort: button.dataset.sort === 'asc' ? 'asc' : 'desc' });
+  }));
+  anniversaryLinks.forEach((link) => link.addEventListener('click', (event) => {
+    if (current.filter === 'all' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const hash = link.hash;
+    applyQuery({ ...current, filter: 'all' });
+    if (window.location.hash === hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    else window.location.hash = hash;
+  }));
+
+  window.addEventListener('popstate', () => applyQuery(readTimelineQuery(new URL(window.location.href).searchParams)));
+  applyQuery(current);
 }
