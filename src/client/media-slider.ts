@@ -1,4 +1,4 @@
-import { slidePosition } from '../shared/slide-position';
+import { slideLabel } from '../shared/slide-position';
 
 export function initMediaSliders() {
   if (typeof ResizeObserver === 'undefined') return;
@@ -21,7 +21,7 @@ export function initMediaSliders() {
     let maxScroll = 0;
     const update = () => {
       if (offsets.length === 0) return;
-      const label = `${slidePosition(offsets, track.scrollLeft, maxScroll)} / ${slides.length}`;
+      const label = slideLabel(offsets, track.scrollLeft, maxScroll);
       if (indicator.textContent !== label) indicator.textContent = label;
     };
     const measure = () => {
