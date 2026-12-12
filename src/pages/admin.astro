@@ -1,0 +1,25 @@
+---
+import PageShell from '../components/PageShell.astro';
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = false;
+
+const menuItem = 'flex min-h-11 w-full items-center rounded-md px-3 text-sm underline underline-offset-4 hover:bg-sand';
+---
+
+<Layout title="관리">
+  <PageShell backHref="/" backLabel="일기장" heading="관리">
+    <nav class="mt-5" aria-label="관리 메뉴">
+      <ul class="space-y-1">
+        <li><a href="/entries/trash" class={menuItem}>휴지통</a></li>
+        <li><a href="/backup" class={menuItem}>백업</a></li>
+        <li><a href="/entries/unattached" class={menuItem}>올린 파일 정리</a></li>
+        <li>
+          <form method="post" action="/logout">
+            <button type="submit" class={menuItem}>로그아웃</button>
+          </form>
+        </li>
+      </ul>
+    </nav>
+  </PageShell>
+</Layout>

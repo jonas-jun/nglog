@@ -3,7 +3,7 @@ import type { Role } from './auth';
 // 모든 요청의 접근 규칙을 한곳에서 정한다 (#11). 페이지와 API는 따로 권한·출처를 검사하지 않는다.
 // 새 관리자 전용 경로를 만들면 ADMIN_PATHS에 추가한다.
 
-const ADMIN_PATHS = ['/entries', '/backup', '/upload', '/api/uploads', '/api/backup'];
+const ADMIN_PATHS = ['/admin', '/entries', '/backup', '/upload', '/api/uploads', '/api/backup'];
 const PUBLIC_PATHS = ['/login'];
 
 export type Access =

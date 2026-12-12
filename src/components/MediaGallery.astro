@@ -24,11 +24,14 @@ const count = media.length;
 )}
 
 {count >= 5 && (
-  <div data-gallery class="no-scrollbar flex snap-x snap-mandatory gap-1 overflow-x-auto" role="region" aria-label="사진과 영상 슬라이드" tabindex="0">
-    {media.map((m) => (
-      <div class="h-72 max-w-[85%] shrink-0 snap-start sm:h-80" style={`aspect-ratio: ${m.width} / ${m.height};`}>
-        <MediaBox media={m} fit="contain" sizes="(max-width: 36rem) 85vw, 28.5rem" />
-      </div>
-    ))}
+  <div data-media-slider class="relative">
+    <div data-gallery class="no-scrollbar flex snap-x snap-mandatory gap-1 overflow-x-auto" role="region" aria-label="사진과 영상 슬라이드" tabindex="0">
+      {media.map((m) => (
+        <div data-slide class="h-72 max-w-[85%] shrink-0 snap-start sm:h-80" style={`aspect-ratio: ${m.width} / ${m.height};`}>
+          <MediaBox media={m} fit="contain" sizes="(max-width: 36rem) 85vw, 28.5rem" />
+        </div>
+      ))}
+    </div>
+    <span data-slide-position class="pointer-events-none absolute top-2 right-2 rounded-full bg-viewer/80 px-2.5 py-0.5 text-xs leading-5 text-viewer-ink tabular-nums">{count}장</span>
   </div>
 )}
