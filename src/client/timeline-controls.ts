@@ -43,16 +43,19 @@ export function initTimelineControls() {
     });
   });
 
-  // 정렬: 최신순 ↔ 과거순 (챕터와 챕터 안 기록을 모두 뒤집는다)
-  const sortButton = document.querySelector<HTMLButtonElement>('[data-sort]');
+  // 정렬: 최신순 · 과거순 (챕터와 챕터 안 기록을 모두 뒤집는다)
+  const sortButtons = document.querySelectorAll<HTMLButtonElement>('[data-sort]');
   const chapterNav = document.querySelector('[data-chapter-link]')?.parentElement;
   const reverseChildren = (el: Element | null | undefined) => {
     if (el) [...el.children].reverse().forEach((child) => el.appendChild(child));
   };
-  sortButton?.addEventListener('click', () => {
-    [...timeline.querySelectorAll('[data-chapter]')].reverse().forEach((chapter) => timeline.appendChild(chapter));
-    timeline.querySelectorAll('[data-chapter-entries]').forEach(reverseChildren);
-    reverseChildren(chapterNav);
-    sortButton.textContent = sortButton.textContent === '최신순' ? '과거순' : '최신순';
-  });
+  sortButtons.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      if (btn.getAttribute('aria-pressed') === 'true') return;
+      [...timeline.querySelectorAll('[data-chapter]')].reverse().forEach((chapter) => timeline.appendChild(chapter));
+      timeline.querySelectorAll('[data-chapter-entries]').forEach(reverseChildren);
+      reverseChildren(chapterNav);
+      sortButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    }),
+  );
 }

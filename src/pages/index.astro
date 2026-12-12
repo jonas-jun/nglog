@@ -84,7 +84,7 @@ const isAdmin = Astro.locals.role === 'admin';
         <button data-filter="all" aria-pressed="true" class="min-h-10 rounded-full px-3 aria-pressed:bg-surface">전체</button>
         <button data-filter="milestone" aria-pressed="false" class="min-h-10 rounded-full px-3 aria-pressed:bg-surface">✨ 첫 순간</button>
       </div>
-      <ol class="no-scrollbar flex gap-1 overflow-x-auto text-[13px] text-stone">
+      <ol class="no-scrollbar fade-x flex gap-1 overflow-x-auto text-[13px] text-stone">
         {chapters.map((c) => (
           <li data-chapter-link={c.month}>
             <a href={`#chapter-${c.month}`} class="flex min-h-10 items-center rounded-full px-2.5 whitespace-nowrap hover:text-ink">
@@ -93,7 +93,11 @@ const isAdmin = Astro.locals.role === 'admin';
           </li>
         ))}
       </ol>
-      <button data-sort class="ml-auto min-h-10 shrink-0 px-2 text-[13px] text-stone hover:text-ink">최신순</button>
+      <div class="ml-auto flex shrink-0 items-center text-[13px] text-stone" role="group" aria-label="정렬">
+        <button data-sort="desc" aria-pressed="true" class="min-h-10 px-1.5 hover:text-ink aria-pressed:text-ink">최신순</button>
+        <span aria-hidden="true">·</span>
+        <button data-sort="asc" aria-pressed="false" class="min-h-10 px-1.5 hover:text-ink aria-pressed:text-ink">과거순</button>
+      </div>
     </div>
   </nav>}
 
